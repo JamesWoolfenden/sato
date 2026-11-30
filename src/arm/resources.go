@@ -70,7 +70,7 @@ func ParseResources(
 
 		if seeErr != nil || len(myContent) == 0 {
 			if o.fallback != nil {
-				if err := aiFallback(o.fallback, resourceType, first, *name, myType, destination); err != nil {
+				if err := aiFallback(o.context(), o.fallback, resourceType, first, *name, myType, destination); err != nil {
 					log.Warn().Err(err).Msgf("ai fallback failed for %s", resourceType)
 				}
 			} else {
@@ -102,13 +102,13 @@ func ParseResources(
 	return result, nil
 }
 
-func aiFallback(conv ai.Converter, armType string, tfHint *string, name string, resource map[string]interface{}, destination string) error {
+func aiFallback(ctx context.Context, conv ai.Converter, armType string, tfHint *string, name string, resource map[string]interface{}, destination string) error {
 	hint := ""
 	if tfHint != nil {
 		hint = *tfHint
 	}
 
-	res, err := conv.Convert(context.Background(), ai.Request{
+	res, err := conv.Convert(ctx, ai.Request{
 		SourceType: armType,
 		TFType:     hint,
 		Provider:   "azurerm",

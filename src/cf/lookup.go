@@ -50,7 +50,7 @@ func parseResources(resources cloudformation.Resources, funcMap tftemplate.FuncM
 
 		if len(myContent) == 0 {
 			if o.fallback != nil {
-				if err := aiFallback(o.fallback, myType, item, resource, destination); err != nil {
+				if err := aiFallback(o.context(), o.fallback, myType, item, resource, destination); err != nil {
 					log.Warn().Err(err).Msgf("ai fallback failed for %s", myType)
 				}
 			}
@@ -85,13 +85,13 @@ func parseResources(resources cloudformation.Resources, funcMap tftemplate.FuncM
 	return nil
 }
 
-func aiFallback(conv ai.Converter, cfnType, item string, resource any, destination string) error {
+func aiFallback(ctx context.Context, conv ai.Converter, cfnType, item string, resource any, destination string) error {
 	tfType := ""
 	if t, err := see.Lookup(cfnType, false); err == nil && t != nil {
 		tfType = *t
 	}
 
-	res, err := conv.Convert(context.Background(), ai.Request{
+	res, err := conv.Convert(ctx, ai.Request{
 		SourceType: cfnType,
 		TFType:     tfType,
 		Provider:   "aws",

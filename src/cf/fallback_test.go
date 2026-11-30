@@ -30,7 +30,7 @@ func Test_aiFallback(t *testing.T) {
 	dest := t.TempDir()
 	stub := &stubConverter{}
 
-	err := aiFallback(stub, "AWS::Made::Up", "MyThing", map[string]any{"Foo": "bar"}, dest)
+	err := aiFallback(context.Background(), stub, "AWS::Made::Up", "MyThing", map[string]any{"Foo": "bar"}, dest)
 	if err != nil {
 		t.Fatalf("aiFallback: %v", err)
 	}

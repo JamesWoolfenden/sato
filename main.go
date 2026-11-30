@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	_ "embed" // required for embed
 	"fmt"
 	"os"
@@ -12,7 +13,9 @@ import (
 	"sato/src/see"
 	"sato/src/version"
 	"sort"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -23,6 +26,9 @@ import (
 //goland:noinspection GoLinter
 func main() {
 	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr})
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	var file string
 
@@ -52,6 +58,8 @@ func main() {
 					if aiFallback {
 						opts = append(opts, cf.WithAIFallback(ai.NewClaude()))
 					}
+
+					opts = append(opts, cf.WithContext(ctx))
 
 					err := cf.Parse(file, destination, opts...)
 					if err != nil {
@@ -100,6 +108,8 @@ func main() {
 					if aiFallback {
 						opts = append(opts, arm.WithAIFallback(ai.NewClaude()))
 					}
+
+					opts = append(opts, arm.WithContext(ctx))
 
 					err := arm.Parse(file, destination, opts...)
 					if err != nil {
