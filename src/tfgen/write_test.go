@@ -21,15 +21,26 @@ func TestWrite(t *testing.T) {
 		args    args
 		wantErr bool
 	}{
-		{"Pass", args{"gibberine", ".", "test"}, false},
+		{"Pass", args{"variable \"a\" {}\n", "", "test"}, false},
 	}
 
 	for _, tt := range tests {
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if err := Write(tt.args.output, tt.args.location, tt.args.name); (err != nil) != tt.wantErr {
-				t.Errorf("Write() error = %v, wantErr %v", err, tt.wantErr)
+			location := filepath.Join(t.TempDir(), tt.args.location)
+
+			if err := Write(tt.args.output, location, tt.args.name); (err != nil) != tt.wantErr {
+				t.Fatalf("Write() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			got, err := os.ReadFile(filepath.Join(location, tt.args.name+".tf"))
+			if err != nil {
+				t.Fatalf("reading written file: %v", err)
+			}
+
+			if string(got) != tt.args.output {
+				t.Errorf("written contents = %q, want %q", got, tt.args.output)
 			}
 		})
 	}
