@@ -28,7 +28,7 @@ func TestJoin(t *testing.T) {
 		_, err := Join(dir, name)
 
 		var unsafe *satoerrors.UnsafePathError
-		if err == nil || !errors.As(err, &unsafe) && name != "" {
+		if err == nil || !errors.As(err, &unsafe) {
 			t.Errorf("Join(%q) = %v, want UnsafePathError", name, err)
 		}
 	}
