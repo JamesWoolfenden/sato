@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -49,9 +50,10 @@ resource "aws_sns_topic" "{{.item}}" {
 
 // Claude implements Converter using the Anthropic Messages API.
 type Claude struct {
-	once   sync.Once
-	client anthropic.Client
-	model  string
+	once    sync.Once
+	initErr error
+	client  anthropic.Client
+	model   string
 }
 
 // NewClaude returns a lazily-initialised client. If ANTHROPIC_VERTEX_PROJECT_ID
@@ -62,7 +64,11 @@ func NewClaude() *Claude {
 	return &Claude{}
 }
 
-func (c *Claude) init(ctx context.Context) {
+// init configures the client. Vertex credentials are deliberately bound to
+// context.Background(), not a per-call context, so they outlive the first
+// Convert call's timeout. vertex.WithGoogleAuth panics on a missing region or
+// credentials, so those are checked/recovered into an error.
+func (c *Claude) init() (err error) {
 	c.model = defaultModel
 	if m := os.Getenv("ANTHROPIC_MODEL"); m != "" {
 		c.model = m
@@ -71,13 +77,23 @@ func (c *Claude) init(ctx context.Context) {
 	var opts []option.RequestOption
 	if project := os.Getenv("ANTHROPIC_VERTEX_PROJECT_ID"); project != "" {
 		region := os.Getenv("CLOUD_ML_REGION")
+		if region == "" {
+			return errors.New("ai: ANTHROPIC_VERTEX_PROJECT_ID is set but CLOUD_ML_REGION is empty")
+		}
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("ai: vertex auth setup failed: %v", r)
+			}
+		}()
 		log.Info().Msgf("ai: using Vertex AI (project=%s region=%s model=%s)", project, region, c.model)
-		opts = append(opts, vertex.WithGoogleAuth(ctx, region, project))
+		opts = append(opts, vertex.WithGoogleAuth(context.Background(), region, project))
 	} else {
 		log.Info().Msgf("ai: using Anthropic API (model=%s)", c.model)
 	}
 
 	c.client = anthropic.NewClient(opts...)
+
+	return nil
 }
 
 // Convert implements Converter.
@@ -85,7 +101,10 @@ func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 
-	c.once.Do(func() { c.init(ctx) })
+	c.once.Do(func() { c.initErr = c.init() })
+	if c.initErr != nil {
+		return nil, c.initErr
+	}
 
 	msg, err := c.client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     c.model,

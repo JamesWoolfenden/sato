@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -22,7 +23,7 @@ func TestClaude_init_envModel(t *testing.T) {
 	t.Setenv("ANTHROPIC_MODEL", "claude-opus-4-7")
 
 	c := NewClaude()
-	c.init(context.Background())
+	c.init()
 
 	if c.model != "claude-opus-4-7" {
 		t.Errorf("model = %q, want override from ANTHROPIC_MODEL", c.model)
@@ -34,7 +35,7 @@ func TestClaude_init_defaultModel(t *testing.T) {
 	t.Setenv("ANTHROPIC_MODEL", "")
 
 	c := NewClaude()
-	c.init(context.Background())
+	c.init()
 
 	if c.model != defaultModel {
 		t.Errorf("model = %q, want %q", c.model, defaultModel)
@@ -109,5 +110,26 @@ func Test_WriteDraft(t *testing.T) {
 	}
 	if err := WriteDraft(dir, "", "x"); err != nil {
 		t.Errorf("WriteDraft with empty tfType should noop, got %v", err)
+	}
+}
+
+func TestClaude_Convert_vertexMissingRegionErrors(t *testing.T) {
+	t.Setenv("ANTHROPIC_VERTEX_PROJECT_ID", "p")
+	t.Setenv("CLOUD_ML_REGION", "")
+
+	_, err := NewClaude().Convert(context.Background(), Request{})
+	if err == nil || !strings.Contains(err.Error(), "CLOUD_ML_REGION") {
+		t.Fatalf("expected CLOUD_ML_REGION error, got %v", err)
+	}
+}
+
+func TestClaude_Convert_vertexMissingCredentialsErrors(t *testing.T) {
+	t.Setenv("ANTHROPIC_VERTEX_PROJECT_ID", "p")
+	t.Setenv("CLOUD_ML_REGION", "us-east5")
+	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", filepath.Join(t.TempDir(), "missing.json"))
+
+	_, err := NewClaude().Convert(context.Background(), Request{})
+	if err == nil {
+		t.Fatal("expected error for missing credentials")
 	}
 }
