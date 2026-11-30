@@ -74,7 +74,7 @@ scoop install sato
 
 ```shell
 docker pull jameswoolfenden/sato
-docker run --tty --volume /local/path/to/tf:/tf jameswoolfenden/sato scan -d /tf
+docker run --tty --volume /local/path/to/cfn:/cfn jameswoolfenden/sato parse -f /cfn/template.yml -d /cfn/.sato
 ```
 
 <https://hub.docker.com/repository/docker/jameswoolfenden/sato>
