@@ -1,0 +1,88 @@
+{
+  "rulings": [
+    {
+      "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "ruling": "accept",
+      "reason": "Priority 1. Line 96 dereferences param.Description unconditionally, and Description is optional in CloudFormation, so a valid template panics. Fix first: nil-guard (empty description when nil) plus a regression test with a Description-less parameter. A recover at the Parse boundary is optional hardening, not required for this fix.",
+      "anchor": { "file": "src/cf/parse.go", "line": 96, "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")" }
+    },
+    {
+      "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "ruling": "accept",
+      "reason": "Priority 2. The parse Action logs the error at Info and returns nil, so app.Run succeeds and the log.Fatal at line 196 never fires; CI, Docker and the GitHub Action cannot see failure. Fix: return the error (and log at Error); document non-zero on parse/write failure. Per-resource Warn-and-continue stays non-fatal.",
+      "anchor": { "file": "main.go", "line": 58, "evidence": "log.Info().Msgf(\"%v\", err.Error())" }
+    },
+    {
+      "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+      "ruling": "accept",
+      "reason": "Priority 2, same fix as the parse command and best done in the same change. The bisect Action logs arm.Parse errors at Info and returns nil at line 107, so failures exit 0. Return the error instead.",
+      "anchor": { "file": "main.go", "line": 104, "evidence": "log.Info().Msgf(\"%v\", err.Error())" }
+    },
+    {
+      "target": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+      "ruling": "accept",
+      "reason": "The finding stood and is now resolved: both the parse and bisect Actions log at Error and return err (ee0fbbc), and entrypoint.sh ends with exit $? (9d569c5). Duplicate of the accepted reliability exit-code threads; no further work beyond keeping the regression tests.",
+      "anchor": { "file": "main.go", "line": 60, "evidence": "return err" }
+    },
+    {
+      "target": "ba:README Docker example uses a nonexistent 'scan' command",
+      "ruling": "accept",
+      "reason": "The finding stood; resolved by c364f91. The README Docker example now runs 'parse -f /cfn/template.yml -d /cfn/.sato', a real command. The remaining 'pike scan' at line 269 is a different tool.",
+      "anchor": { "file": "README.md", "line": 77, "evidence": "docker run --tty --volume /local/path/to/cfn:/cfn jameswoolfenden/sato parse -f /cfn/template.yml -d /cfn/.sato" }
+    },
+    {
+      "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "ruling": "accept",
+      "reason": "Exit-code drop and empty-string arg are resolved by 9d569c5: the script now ends with 'exit $?' after invoking sato parse directly. Supporting bisect from the Action is a product decision not taken here, so it is out of scope for this fix.",
+      "anchor": { "file": "entrypoint.sh", "line": 15, "evidence": "exit $?" }
+    },
+    {
+      "target": "ba:--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+      "ruling": "accept",
+      "reason": "The finding stood; resolved by 3c656bb. The flag usage text now names ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION as the Vertex alternative.",
+      "anchor": { "file": "main.go", "line": 39, "evidence": "Usage:       \"use Claude for resource types with no template (needs ANTHROPIC_API_KEY, or ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION for Vertex)\"," }
+    },
+    {
+      "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "ruling": "accept",
+      "reason": "Confirmed: a rejected name surfaces from tfgen.Write at line 98 as a returned error that aborts ParseResources, while template errors only warn and continue. Decision: keep the current abort behaviour, since a traversal attempt in a template is hostile or corrupt input and should fail the run (non-zero exit now that bisect returns errors) rather than be silently skipped. The test should pin that ParseResources returns a non-nil error for a slash-bearing name and writes nothing outside destination.",
+      "anchor": { "file": "src/arm/resources.go", "line": 98, "evidence": "return nil, fmt.Errorf(\"write failure %w\", err)" }
+    },
+    {
+      "target": "qa:safepath test assertion cannot fail for the empty name",
+      "ruling": "accept",
+      "reason": "Confirmed: the condition 'err == nil || !errors.As(err, &unsafe) && name != \"\"' by precedence means an empty name only fails when err is nil, so a wrong error type for \"\" passes. Cheap fix: assert errors.As unconditionally for every name, adjusting Join if it returns a different error for empty input.",
+      "anchor": { "file": "src/safepath/safepath_test.go", "line": 31, "evidence": "if err == nil || !errors.As(err, &unsafe) && name != \"\" {" }
+    },
+    {
+      "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+      "ruling": "accept",
+      "reason": "OpenPR shells out to git and gh in a fixed step list with no injection seam, so it is untested. Worth fixing narrowly: make the command runner injectable (a package-level func var) and test step order and that a failing step stops the sequence, without real network or git calls.",
+      "anchor": { "file": "src/promote/promote.go", "line": 160, "evidence": "func OpenPR(root, sourceType, tfType string) error {" }
+    },
+    {
+      "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+      "ruling": "accept",
+      "reason": "Convert takes a ctx and is behind the ai.Converter interface, so a fake converter can drive cf.Parse with WithAIFallback for an unmapped type and assert the generated file and error handling. Test Claude.Convert itself only if an httptest base URL is practical; otherwise the fake-converter test through cf and arm is sufficient.",
+      "anchor": { "file": "src/ai/claude.go", "line": 100, "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {" }
+    },
+    {
+      "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+      "ruling": "accept",
+      "reason": "Confirmed: the only case writes to location \".\" and checks only the error, leaving test.tf in src/tfgen. Use t.TempDir() for the location and assert the file exists with the expected contents.",
+      "anchor": { "file": "src/tfgen/write_test.go", "line": 31, "evidence": "if err := Write(tt.args.output, tt.args.location, tt.args.name); (err != nil) != tt.wantErr {" }
+    },
+    {
+      "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "ruling": "accept",
+      "reason": "The finding stood; resolved by 346fca5. init now returns an error for an empty region and recovers panics from vertex auth setup into an error, and credentials use context.Background() rather than the per-call context.",
+      "anchor": { "file": "src/ai/claude.go", "line": 89, "evidence": "opts = append(opts, vertex.WithGoogleAuth(context.Background(), region, project))" }
+    },
+    {
+      "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "ruling": "accept",
+      "reason": "Confirmed: lookup.go:94 hard-codes context.Background(), so Ctrl-C cannot cancel in-flight calls. Adopt the orchestrator's plan: a cf.WithContext functional option (and arm equivalent) with main.go using signal.NotifyContext, leaving Parse's signature intact; test with a fake converter blocking on ctx.Done. Parallelising the per-resource calls is out of scope.",
+      "anchor": { "file": "src/cf/lookup.go", "line": 94, "evidence": "res, err := conv.Convert(context.Background(), ai.Request{" }
+    }
+  ]
+}

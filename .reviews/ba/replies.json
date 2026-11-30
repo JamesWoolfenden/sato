@@ -1,0 +1,84 @@
+{
+  "replies": [
+    {
+      "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "kind": "extend",
+      "body": "Confirmed in code; the README also never states exit-code semantics, so the intended contract for CI use is unspecified. Fixing it is a behaviour change that should be documented (non-zero on any parse/write failure), and the per-resource skip-and-continue cases (Warn) need an explicit rule on whether they count as failure.",
+      "anchor": {
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())"
+      }
+    },
+    {
+      "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "kind": "support",
+      "body": "The README tells users to set ANTHROPIC_VERTEX_PROJECT_ID plus CLOUD_ML_REGION for Vertex, so a missing region is a plausible user error. The documented contract is a lazy client with a 60s per-call timeout, and a user would expect a clear error rather than a panic when the fallback fires.",
+      "anchor": {
+        "file": "README.md",
+        "line": 211,
+        "evidence": "`ANTHROPIC_VERTEX_PROJECT_ID` + `CLOUD_ML_REGION` (with Google ADC) for Vertex."
+      }
+    },
+    {
+      "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "kind": "extend",
+      "body": "Beyond the missing test, the requirement is unspecified: a slash-bearing ARM name now returns an error that aborts the whole ParseResources run (return nil, write failure), while other per-resource problems only warn and continue. The intended behaviour (skip and warn versus abort) needs deciding before a test can assert it.",
+      "anchor": {
+        "file": "src/arm/resources.go",
+        "line": 98,
+        "evidence": "return nil, fmt.Errorf(\"write failure %w\", err)"
+      }
+    },
+    {
+      "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "kind": "verified",
+      "body": "Built the binary and ran parse on a template with String/Number/List<String> parameters with and without Default, an empty Description, and a `${Foo}` Description: exit 0, no panic, missing Description yields description = \"\", and `${` is still escaped to `$${`. The guard is on the real Parse -> ParseVariables path, and the new test would panic without it because its parameter has no Description. Separate pre-existing defect seen, not part of this fix: List<String> parameters emit an empty `type =` (tofu fmt fails).",
+      "anchor": {
+        "file": "src/cf/parse.go",
+        "line": 96,
+        "evidence": "if param.Description != nil {"
+      }
+    },
+    {
+      "target": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+      "kind": "verified",
+      "body": "Built the binary to a temp dir: parse and bisect each exit 1 for a missing file and for invalid JSON (4 runs), and a stub-sato simulation of entrypoint.sh (CRs stripped) propagates exit 3 on both the plain and GITHUB_ACTIONS paths. Remaining gap: README still has no exit-code contract (non-zero on failure), so the behaviour is correct but undocumented.",
+      "anchor": {
+        "file": "main.go",
+        "line": 68,
+        "evidence": "return err"
+      }
+    },
+    {
+      "target": "ba:README Docker example uses a nonexistent 'scan' command",
+      "kind": "verified",
+      "body": "The example now reads `parse -f /cfn/template.yml -d /cfn/.sato`; parse exists with required -f/--file and -d/--destination in main.go, and entrypoint.sh's non-Actions path passes args straight to sato (stub run confirmed). No other doc mentions `sato scan` (only a pike scan line and the review report).",
+      "anchor": {
+        "file": "README.md",
+        "line": 77,
+        "evidence": "docker run --tty --volume /local/path/to/cfn:/cfn jameswoolfenden/sato parse -f /cfn/template.yml -d /cfn/.sato"
+      }
+    },
+    {
+      "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "kind": "verified",
+      "body": "Exit code now propagates (stub exit 3 returned) and the empty $flags argument is gone from the command. Remaining, deliberately left: the Action path is hard-wired to `parse` (no bisect, no -d/--ai-fallback inputs), and an unset INPUT_FILE still passes an empty -f value (sato then fails nonzero as -f is required). No action.yml exists in the repo; the Dockerfile only sets ENTRYPOINT.",
+      "anchor": {
+        "file": "entrypoint.sh",
+        "line": 15,
+        "evidence": "exit $?"
+      }
+    },
+    {
+      "target": "ba:--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+      "kind": "verified",
+      "body": "`sato parse --help` from the built binary prints the new text naming ANTHROPIC_API_KEY, or ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION for Vertex; these match the env var names in src/ai/claude.go and README lines 210-211 exactly (README additionally documents ANTHROPIC_MODEL, which the help omits, acceptable).",
+      "anchor": {
+        "file": "main.go",
+        "line": 45,
+        "evidence": "needs ANTHROPIC_API_KEY, or ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION for Vertex"
+      }
+    }
+  ]
+}

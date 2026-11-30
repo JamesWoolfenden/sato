@@ -1,0 +1,49 @@
+{
+  "findings": [
+    {
+      "title": "cf parse failures are logged at info level and the command exits 0",
+      "severity": "high",
+      "confidence": "high",
+      "rule": "REL-exit-code",
+      "file": "main.go",
+      "line": 58,
+      "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+      "trace": ["main.go:56 err := cf.Parse(file, destination, opts...)", "main.go:58 error is only logged at Info", "main.go:61 return nil, so app.Run succeeds and log.Fatal at main.go:196 is never reached; exit status is 0", "CI scripts see success after a failed or partial conversion (parse errors from cf.Parse include write failures and template errors)"],
+      "fix": "Return the error (wrapped) from the Action so main exits non-zero; log at Error level."
+    },
+    {
+      "title": "bisect (arm) command also swallows Parse errors and exits 0",
+      "severity": "high",
+      "confidence": "high",
+      "rule": "REL-exit-code",
+      "file": "main.go",
+      "line": 104,
+      "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+      "trace": ["main.go:102 err := arm.Parse(file, destination, opts...)", "main.go:104 logged at Info only", "main.go:107 return nil"],
+      "fix": "Return the error from the Action instead of logging it and returning nil."
+    },
+    {
+      "title": "Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "severity": "medium",
+      "confidence": "medium",
+      "rule": "REL-vertex-init",
+      "file": "src/ai/claude.go",
+      "line": 75,
+      "evidence": "opts = append(opts, vertex.WithGoogleAuth(ctx, region, project))",
+      "trace": ["claude.go:85 ctx is context.WithTimeout(ctx, callTimeout) with defer cancel()", "claude.go:88 c.once.Do(func() { c.init(ctx) }) passes that per-call ctx into WithGoogleAuth", "vertex.WithGoogleAuth panics if CLOUD_ML_REGION is empty or ADC not found (SDK vertex.go:29-34), giving a stack trace instead of an error", "the credentials/HTTP client built from the first call's ctx outlive it; once cancelled at return of the first Convert, later token refreshes can fail with context canceled for subsequent resources in the same run"],
+      "fix": "Validate CLOUD_ML_REGION up front and return an error; build the Vertex client with a long-lived context (context.Background()) and recover/convert init failures to errors."
+    },
+    {
+      "title": "AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "severity": "low",
+      "confidence": "medium",
+      "rule": "REL-ctx-cancel",
+      "file": "src/cf/lookup.go",
+      "line": 94,
+      "evidence": "res, err := conv.Convert(context.Background(), ai.Request{",
+      "trace": ["lookup.go:94 uses context.Background(), so Ctrl-C/SIGTERM cannot interrupt an in-flight request", "claude.go:85 caps each call at 60s but the SDK default retries add to this; with many unmapped resources processed serially a run can take very long", "failures only log a Warn (lookup.go:54) and the run still exits 0 with missing resources"],
+      "fix": "Thread a signal.NotifyContext context from main through Parse into Convert; count AI failures and return a non-zero exit at the end."
+    }
+  ],
+  "narrative": "git status --short and git diff --stat were clean at start. Covered main.go, src/ai (claude.go, ai.go), the AI fallback call sites in cf and arm, and exit-code handling. No HTTP clients elsewhere (only the Anthropic SDK, which has its own default retries). Not reviewed in depth: template rendering in cf/arm resources, tfgen.Write, promote (gh shelling). Residual risk: partial output after mid-run failures is not cleaned up."
+}

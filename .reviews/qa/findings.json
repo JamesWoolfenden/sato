@@ -1,0 +1,78 @@
+{
+  "findings": [
+    {
+      "title": "ARM resource-name traversal fix has no ARM-level test",
+      "cwe": "QA-arm-traversal",
+      "file": "src/arm/resources.go",
+      "line": 96,
+      "evidence": "err = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))",
+      "fix": "Add an arm test that feeds ParseResources a resource whose name is '../../evil' and one whose name contains '/', asserting the file is not written outside destination and the behaviour on slash names is deliberate.",
+      "severity": "medium",
+      "confidence": "medium",
+      "trace": [
+        "Commit b6bc758 (GHSA-prgx-fhgv-v466) added traversal tests only in src/cf/traversal_test.go, src/tfgen/write_test.go, src/tfgen/helpers_test.go, src/ai/draft_test.go and src/safepath/safepath_test.go.",
+        "The ARM path takes the file name from myType[\"resource\"] (src/arm/resources.go:63), which comes from an untrusted ARM template.",
+        "Searched src/arm/*_test.go for '../' style names and UnsafePathError: only relative example paths in parse_test.go match, no hostile or slash-bearing resource name.",
+        "safepath.Join rejects '/', so an ARM name containing a slash would now abort ParseResources with 'write failure'. Nothing tests whether that is intended."
+      ]
+    },
+    {
+      "title": "safepath test assertion cannot fail for the empty name",
+      "cwe": "QA-weak-assert",
+      "file": "src/safepath/safepath_test.go",
+      "line": 31,
+      "evidence": "if err == nil || !errors.As(err, &unsafe) && name != \"\" {",
+      "fix": "Drop the name != \"\" clause and require errors.As to succeed for every rejected name.",
+      "severity": "low",
+      "confidence": "high",
+      "trace": [
+        "Precedence is err==nil || (!As && name!=\"\"). For name==\"\" any non-nil error passes, so the error type is never checked for the empty-name case.",
+        "The same loop line 27 includes \"\" in the list of must-be-UnsafePathError names."
+      ]
+    },
+    {
+      "title": "promote.OpenPR (git push and gh pr create) has 0% coverage",
+      "cwe": "QA-untested-openpr",
+      "file": "src/promote/promote.go",
+      "line": 160,
+      "evidence": "func OpenPR(root, sourceType, tfType string) error {",
+      "fix": "Test OpenPR with a fake git/gh on PATH or by making the command runner injectable; add a Run test for the azurerm target and for an existing dest.",
+      "severity": "low",
+      "confidence": "high",
+      "trace": [
+        "go test ./src/... -coverprofile shows promote.go OpenPR 0.0%; package total 63.3%.",
+        "Searched src/promote/promote_test.go for OpenPR: only TestRun_cf and Test_camel exist; no test for the azurerm target branch, for updateSee, or for the 'already exists' error path either."
+      ]
+    },
+    {
+      "title": "Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+      "cwe": "QA-untested-ai-convert",
+      "file": "src/ai/claude.go",
+      "line": 84,
+      "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {",
+      "fix": "Test Convert against an httptest server or an injected client, and add a cf Parse test using WithAIFallback with a stub converter.",
+      "severity": "low",
+      "confidence": "medium",
+      "trace": [
+        "Coverage profile shows Convert 0.0% and cf/options.go WithAIFallback 0.0%.",
+        "Searched src/cf/*_test.go for WithAIFallback: no match; the ARM side has fallback_test.go using WithAIFallback, cf does not.",
+        "Only parseResponse and buildPrompt are unit tested in claude_test.go, so the API call, error handling and context use are unproven."
+      ]
+    },
+    {
+      "title": "TestWrite writes test.tf into the package directory and passes with no output check",
+      "cwe": "QA-weak-write-test",
+      "file": "src/tfgen/write_test.go",
+      "line": 24,
+      "evidence": "{\"Pass\", args{\"gibberine\", \".\", \"test\"}, false},",
+      "fix": "Use t.TempDir() as location and assert the file content.",
+      "severity": "low",
+      "confidence": "high",
+      "trace": [
+        "Location '.' is the source directory; src/tfgen/test.tf now exists and is hidden only by .gitignore:28 (src/tfgen/*.tf).",
+        "The test only checks err != nil; it never reads the file back, and it runs 'tofu fmt' on a real binary if present, so behaviour depends on the machine."
+      ]
+    }
+  ],
+  "narrative": "git status at start: only untracked .reviews/ plus many modified/new schema/*.json files (pre-existing, not touched by me); source files clean. go test ./... -cover all pass: ai 64.3%, arm 72.6%, cf 82.5%, promote 63.3%, safepath 84.6%, satoerrors 76.5%, see 88.9%, tfgen 79.6%; main.go, see/gen, tests/utils 0%; integration tests took 55s. Regression check: b6bc758 traversal fix is well covered for cf, tfgen, ai and safepath, but not for ARM. Not covered: main.go CLI flag wiring, see/gen. Residual risk: ARM name handling, promote, AI client."
+}

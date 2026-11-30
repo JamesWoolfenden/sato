@@ -1,0 +1,914 @@
+{
+  "threads": [
+    {
+      "id": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "persona": "ba",
+      "finding": {
+        "title": "Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+        "cwe": "BA-param-no-description",
+        "file": "src/cf/parse.go",
+        "line": 96,
+        "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description",
+        "fix": "Guard the nil pointer and use an empty description when absent.",
+        "severity": "high",
+        "confidence": "high",
+        "trace": [
+          "Description is optional in CloudFormation Parameters",
+          "src/cf/parse.go:96 dereferences *param.Description unconditionally",
+          "Reproduced: template with Parameters.Env {Type: String} and no Description gives 'panic: runtime error: invalid memory address' at parse.go:96 (binary built from clean working tree)"
+        ],
+        "claim": {
+          "file": "README.md",
+          "line": 86,
+          "evidence": "Get yourself some valid CloudFormation*"
+        }
+      },
+      "replies": [
+        {
+          "author": "ba",
+          "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+          "kind": "verified",
+          "body": "Built the binary and ran parse on a template with String/Number/List<String> parameters with and without Default, an empty Description, and a `${Foo}` Description: exit 0, no panic, missing Description yields description = \"\", and `${` is still escaped to `$${`. The guard is on the real Parse -> ParseVariables path, and the new test would panic without it because its parameter has no Description. Separate pre-existing defect seen, not part of this fix: List<String> parameters emit an empty `type =` (tofu fmt fails).",
+          "anchor": {
+            "file": "src/cf/parse.go",
+            "line": 96,
+            "evidence": "if param.Description != nil {"
+          }
+        },
+        {
+          "author": "qa",
+          "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+          "kind": "extend",
+          "body": "Confirmed in code, and it is untested: the only Description/Parameters references in src/cf/parse_test.go are commented-out lines, so no test feeds a Parameter without Description. The fix needs a regression test with a Description-less parameter.",
+          "anchor": {
+            "file": "src/cf/parse.go",
+            "line": 97,
+            "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")",
+            "relocatedFrom": 96
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+          "kind": "extend",
+          "body": "The nil dereference is a panic, not a returned error, and nothing recovers it. One optional field missing from one parameter kills the whole run with a stack trace, and any files already written are left as partial output. The fix should add the nil guard and consider a recover at the Parse boundary that converts panics into errors.",
+          "anchor": {
+            "file": "src/cf/parse.go",
+            "line": 97,
+            "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")",
+            "relocatedFrom": 96
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+        "ruling": "accept",
+        "reason": "Priority 1. Line 96 dereferences param.Description unconditionally, and Description is optional in CloudFormation, so a valid template panics. Fix first: nil-guard (empty description when nil) plus a regression test with a Description-less parameter. A recover at the Parse boundary is optional hardening, not required for this fix.",
+        "anchor": {
+          "file": "src/cf/parse.go",
+          "line": 97,
+          "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")",
+          "relocatedFrom": 96
+        }
+      },
+      "fix": {
+        "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+        "status": "fixed",
+        "summary": "ParseVariables now only dereferences param.Description when it is non-nil, leaving an empty description otherwise; ParseVariables is called from Parse at src/cf/parse.go:64, so a Description-less parameter no longer panics.",
+        "anchor": {
+          "file": "src/cf/parse.go",
+          "line": 97,
+          "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")"
+        },
+        "test": {
+          "file": "src/cf/parse_test.go",
+          "line": 477,
+          "evidence": "func TestParseParameterWithoutDescription(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+      "persona": "ba",
+      "finding": {
+        "title": "Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+        "cwe": "BA-exit-code",
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+        "fix": "Return the error (cli.Exit with non-zero code) from the Action and log at error level.",
+        "severity": "medium",
+        "confidence": "high",
+        "trace": [
+          "main.go:56-61 logs the Parse error at INFO and returns nil",
+          "Reproduced: 'sato parse -f nope.yaml' prints an INF line and exits 0; an unparseable template likewise exits 0",
+          "bisect has the same pattern at main.go:102-107",
+          "entrypoint.sh users get green builds with no output"
+        ]
+      },
+      "replies": [
+        {
+          "author": "reliability",
+          "target": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+          "kind": "support",
+          "body": "Confirmed: the Parse error is logged at INFO and the Action returns nil, so app.Run succeeds and the log.Fatal on line 196 never fires. Unattended runs also get no error-level line to alert on, so the fix needs both a non-zero exit and Error level.",
+          "anchor": {
+            "file": "main.go",
+            "line": 58,
+            "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+            "gone": true
+          }
+        }
+      ],
+      "state": "ruled",
+      "ruling": {
+        "target": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+        "ruling": "accept",
+        "reason": "The finding stood and is now resolved: both the parse and bisect Actions log at Error and return err (ee0fbbc), and entrypoint.sh ends with exit $? (9d569c5). Duplicate of the accepted reliability exit-code threads; no further work beyond keeping the regression tests.",
+        "anchor": {
+          "file": "main.go",
+          "line": 68,
+          "evidence": "return err",
+          "relocatedFrom": 60
+        }
+      }
+    },
+    {
+      "id": "ba:README Docker example uses a nonexistent 'scan' command",
+      "persona": "ba",
+      "finding": {
+        "title": "README Docker example uses a nonexistent 'scan' command",
+        "cwe": "BA-docker-scan",
+        "file": "main.go",
+        "line": 48,
+        "evidence": "Name:  \"parse\",",
+        "fix": "Change to: docker run --volume $PWD:/work -w /work jameswoolfenden/sato parse -f template.yml (and add the bisect form).",
+        "severity": "medium",
+        "confidence": "high",
+        "trace": [
+          "Commands defined in main.go are parse, version, bisect, see, promote; no 'scan'",
+          "'scan -d' looks copied from a sibling tool; it also passes a directory instead of a CFN file via -f",
+          "A Docker user following the README gets an unknown-command error"
+        ],
+        "claim": {
+          "file": "README.md",
+          "line": 77,
+          "evidence": "jameswoolfenden/sato scan -d /tf"
+        }
+      },
+      "replies": [],
+      "state": "ruled",
+      "ruling": {
+        "target": "ba:README Docker example uses a nonexistent 'scan' command",
+        "ruling": "accept",
+        "reason": "The finding stood; resolved by c364f91. The README Docker example now runs 'parse -f /cfn/template.yml -d /cfn/.sato', a real command. The remaining 'pike scan' at line 269 is a different tool.",
+        "anchor": {
+          "file": "README.md",
+          "line": 77,
+          "evidence": "docker run --tty --volume /local/path/to/cfn:/cfn jameswoolfenden/sato parse -f /cfn/template.yml -d /cfn/.sato"
+        }
+      }
+    },
+    {
+      "id": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "persona": "ba",
+      "finding": {
+        "title": "GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+        "cwe": "BA-action-entrypoint",
+        "file": "entrypoint.sh",
+        "line": 16,
+        "evidence": "parse -f \"$INPUT_FILE\" \"$flags\"",
+        "fix": "Drop the quoted empty arg, add inputs for command/destination/ai-fallback, and exit with the status. Document it.",
+        "severity": "medium",
+        "confidence": "medium",
+        "trace": [
+          "entrypoint.sh:11 flags is empty and is quoted at line 16, so sato receives an empty positional argument",
+          "Only parse is reachable in Actions mode: no bisect, destination or --ai-fallback input",
+          "entrypoint.sh:17 stores the status in an exported var but never exits with it (and main.go returns 0 on errors anyway)",
+          "No documentation of Action inputs exists in the README"
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+          "kind": "support",
+          "body": "Verified: the script ends at line 17 with an export and no exit, so bash returns that assignment's status of 0 regardless of sato's result, and no test covers entrypoint.sh. Even after main.go is fixed, the Action would still report success.",
+          "anchor": {
+            "file": "entrypoint.sh",
+            "line": 17,
+            "evidence": "export sato_EXIT_CODE=$?",
+            "gone": true
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+          "kind": "extend",
+          "body": "The script's last command is `export`, which always returns 0, so the script exits 0 whatever sato returned. The exit code is lost even after main.go is fixed to return errors. Replace the last line with `exit $?`, or capture the status first and then `exit \"$status\"`.",
+          "anchor": {
+            "file": "entrypoint.sh",
+            "line": 17,
+            "evidence": "export sato_EXIT_CODE=$?",
+            "gone": true
+          }
+        }
+      ],
+      "state": "ruled",
+      "ruling": {
+        "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+        "ruling": "accept",
+        "reason": "Exit-code drop and empty-string arg are resolved by 9d569c5: the script now ends with 'exit $?' after invoking sato parse directly. Supporting bisect from the Action is a product decision not taken here, so it is out of scope for this fix.",
+        "anchor": {
+          "file": "entrypoint.sh",
+          "line": 15,
+          "evidence": "exit $?"
+        }
+      }
+    },
+    {
+      "id": "ba:--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+      "persona": "ba",
+      "finding": {
+        "title": "--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+        "cwe": "BA-ai-flag-help",
+        "file": "main.go",
+        "line": 39,
+        "evidence": "needs ANTHROPIC_API_KEY",
+        "fix": "Update the flag help to mention both auth modes and precedence, and note that template content is sent to the model provider.",
+        "severity": "low",
+        "confidence": "medium",
+        "trace": [
+          "README documents Vertex via ANTHROPIC_VERTEX_PROJECT_ID + CLOUD_ML_REGION; src/ai/claude.go:72 selects Vertex when the project var is set",
+          "The -help text only mentions the API key; precedence when both are set is undocumented",
+          "Nowhere is it stated that template content is sent to a third party"
+        ],
+        "claim": {
+          "file": "README.md",
+          "line": 210,
+          "evidence": "Auth: set `ANTHROPIC_API_KEY` for the direct Anthropic API, or"
+        }
+      },
+      "replies": [],
+      "state": "ruled",
+      "ruling": {
+        "target": "ba:--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+        "ruling": "accept",
+        "reason": "The finding stood; resolved by 3c656bb. The flag usage text now names ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION as the Vertex alternative.",
+        "anchor": {
+          "file": "main.go",
+          "line": 45,
+          "evidence": "Usage:       \"use Claude for resource types with no template (needs ANTHROPIC_API_KEY, or ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION for Vertex)\",",
+          "relocatedFrom": 39
+        }
+      }
+    },
+    {
+      "id": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "persona": "qa",
+      "finding": {
+        "title": "ARM resource-name traversal fix has no ARM-level test",
+        "cwe": "QA-arm-traversal",
+        "file": "src/arm/resources.go",
+        "line": 96,
+        "evidence": "err = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))",
+        "fix": "Add an arm test that feeds ParseResources a resource whose name is '../../evil' and one whose name contains '/', asserting the file is not written outside destination and the behaviour on slash names is deliberate.",
+        "severity": "medium",
+        "confidence": "medium",
+        "trace": [
+          "Commit b6bc758 (GHSA-prgx-fhgv-v466) added traversal tests only in src/cf/traversal_test.go, src/tfgen/write_test.go, src/tfgen/helpers_test.go, src/ai/draft_test.go and src/safepath/safepath_test.go.",
+          "The ARM path takes the file name from myType[\"resource\"] (src/arm/resources.go:63), which comes from an untrusted ARM template.",
+          "Searched src/arm/*_test.go for '../' style names and UnsafePathError: only relative example paths in parse_test.go match, no hostile or slash-bearing resource name.",
+          "safepath.Join rejects '/', so an ARM name containing a slash would now abort ParseResources with 'write failure'. Nothing tests whether that is intended."
+        ]
+      },
+      "replies": [
+        {
+          "author": "ba",
+          "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+          "kind": "extend",
+          "body": "Beyond the missing test, the requirement is unspecified: a slash-bearing ARM name now returns an error that aborts the whole ParseResources run (return nil, write failure), while other per-resource problems only warn and continue. The intended behaviour (skip and warn versus abort) needs deciding before a test can assert it.",
+          "anchor": {
+            "file": "src/arm/resources.go",
+            "line": 103,
+            "evidence": "return nil, fmt.Errorf(\"write failure %w\", err)",
+            "relocatedFrom": 98
+          }
+        },
+        {
+          "author": "qa",
+          "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+          "kind": "verified",
+          "body": "Mutated safepath.Join to stop rejecting separators: TestParseResources_unsafeNameAborts failed for all four names (restored). The Parse-level test stays green under that mutation because Parse sanitises names first, so it is only a confinement smoke test, but its comment says so honestly and the ParseResources test does pin the b6bc758 abort.",
+          "anchor": {
+            "file": "src/arm/traversal_test.go",
+            "line": 112,
+            "evidence": "_, err := ParseResources(result, funcMap, dest)"
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+          "kind": "extend",
+          "body": "Operationally, the same loop `continue`s with a warning on template errors but returns on a write failure. One slash-bearing or rejected name aborts the whole ARM run midway and leaves a partial set of .tf files, and main.go then logs it at INFO and exits 0. The test should pin whether a rejected name skips that resource or fails the run, and the exit code that follows.",
+          "anchor": {
+            "file": "src/arm/resources.go",
+            "line": 101,
+            "evidence": "err = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))",
+            "relocatedFrom": 96
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+        "ruling": "accept",
+        "reason": "Confirmed: a rejected name surfaces from tfgen.Write at line 98 as a returned error that aborts ParseResources, while template errors only warn and continue. Decision: keep the current abort behaviour, since a traversal attempt in a template is hostile or corrupt input and should fail the run (non-zero exit now that bisect returns errors) rather than be silently skipped. The test should pin that ParseResources returns a non-nil error for a slash-bearing name and writes nothing outside destination.",
+        "anchor": {
+          "file": "src/arm/resources.go",
+          "line": 103,
+          "evidence": "return nil, fmt.Errorf(\"write failure %w\", err)",
+          "relocatedFrom": 98
+        }
+      },
+      "fix": {
+        "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+        "status": "fixed",
+        "summary": "Added src/arm/traversal_test.go: TestParseResources_unsafeNameAborts pins that ParseResources (src/arm/resources.go:96, tfgen.Write) returns a non-nil *satoerrors.UnsafePathError for names ../x, ../../x, sub/x and a backslash variant, and writes nothing outside the destination (dest is a subdir of t.TempDir(); parent walked). TestParse_resourceNameStaysInDestination drives the real arm.Parse entry point; Parse's preprocess sanitises names so the unsafe name never reaches the writer there, and the test asserts nothing lands outside dest. Production unchanged. Proved to fail: bypassing safepath.Join in src/tfgen/write.go made the abort test fail (error not UnsafePathError; ../../escaped returned nil), then restored.",
+        "anchor": {
+          "file": "src/arm/resources.go",
+          "line": 101,
+          "evidence": "\t\terr = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))",
+          "relocatedFrom": 96
+        },
+        "test": {
+          "file": "src/arm/traversal_test.go",
+          "line": 91,
+          "evidence": "func TestParseResources_unsafeNameAborts(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "qa:safepath test assertion cannot fail for the empty name",
+      "persona": "qa",
+      "finding": {
+        "title": "safepath test assertion cannot fail for the empty name",
+        "cwe": "QA-weak-assert",
+        "file": "src/safepath/safepath_test.go",
+        "line": 31,
+        "evidence": "if err == nil || !errors.As(err, &unsafe) && name != \"\" {",
+        "fix": "Drop the name != \"\" clause and require errors.As to succeed for every rejected name.",
+        "severity": "low",
+        "confidence": "high",
+        "trace": [
+          "Precedence is err==nil || (!As && name!=\"\"). For name==\"\" any non-nil error passes, so the error type is never checked for the empty-name case.",
+          "The same loop line 27 includes \"\" in the list of must-be-UnsafePathError names."
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "qa:safepath test assertion cannot fail for the empty name",
+          "kind": "verified",
+          "body": "Mutated Join to return a non-UnsafePathError for the empty name: TestJoin failed with 'Join(\"\") = x, want UnsafePathError' (restored), so the assertion can now fail for that case.",
+          "anchor": {
+            "file": "src/safepath/safepath_test.go",
+            "line": 31,
+            "evidence": "if err == nil || !errors.As(err, &unsafe) {"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "qa:safepath test assertion cannot fail for the empty name",
+        "ruling": "accept",
+        "reason": "Confirmed: the condition 'err == nil || !errors.As(err, &unsafe) && name != \"\"' by precedence means an empty name only fails when err is nil, so a wrong error type for \"\" passes. Cheap fix: assert errors.As unconditionally for every name, adjusting Join if it returns a different error for empty input.",
+        "anchor": {
+          "file": "src/safepath/safepath_test.go",
+          "line": 31,
+          "evidence": "if err == nil || !errors.As(err, &unsafe) && name != \"\" {",
+          "gone": true
+        }
+      },
+      "fix": {
+        "target": "qa:safepath test assertion cannot fail for the empty name",
+        "status": "fixed",
+        "summary": "Dropped the `&& name != \"\"` clause from the error check at src/safepath/safepath_test.go:31, which by operator precedence skipped errors.As for the empty name; every rejected name now must yield *UnsafePathError. Proved by temporarily making Join(\"\") return a FilepathError: the test failed, then the source was reverted.",
+        "anchor": {
+          "file": "src/safepath/safepath_test.go",
+          "line": 31,
+          "evidence": "\t\tif err == nil || !errors.As(err, &unsafe) {"
+        },
+        "test": {
+          "file": "src/safepath/safepath_test.go",
+          "line": 31,
+          "evidence": "\t\tif err == nil || !errors.As(err, &unsafe) {"
+        }
+      }
+    },
+    {
+      "id": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+      "persona": "qa",
+      "finding": {
+        "title": "promote.OpenPR (git push and gh pr create) has 0% coverage",
+        "cwe": "QA-untested-openpr",
+        "file": "src/promote/promote.go",
+        "line": 160,
+        "evidence": "func OpenPR(root, sourceType, tfType string) error {",
+        "fix": "Test OpenPR with a fake git/gh on PATH or by making the command runner injectable; add a Run test for the azurerm target and for an existing dest.",
+        "severity": "low",
+        "confidence": "high",
+        "trace": [
+          "go test ./src/... -coverprofile shows promote.go OpenPR 0.0%; package total 63.3%.",
+          "Searched src/promote/promote_test.go for OpenPR: only TestRun_cf and Test_camel exist; no test for the azurerm target branch, for updateSee, or for the 'already exists' error path either."
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+          "kind": "verified",
+          "body": "Diff of promote.go against db7c956^ shows only the loop body moved into the runStep var, with identical exec.Command/Dir/Stdout/Stderr and error wrapping. Dropping -u from git push and removing the error wrap each failed the tests (restored); the tests are not parallel so the package var is safe, and promote coverage is 74%.",
+          "anchor": {
+            "file": "src/promote/openpr_test.go",
+            "line": 25,
+            "evidence": "runStep = func(dir string, s []string) error {"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+        "ruling": "accept",
+        "reason": "OpenPR shells out to git and gh in a fixed step list with no injection seam, so it is untested. Worth fixing narrowly: make the command runner injectable (a package-level func var) and test step order and that a failing step stops the sequence, without real network or git calls.",
+        "anchor": {
+          "file": "src/promote/promote.go",
+          "line": 171,
+          "evidence": "func OpenPR(root, sourceType, tfType string) error {",
+          "relocatedFrom": 160
+        }
+      },
+      "fix": {
+        "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+        "status": "fixed",
+        "summary": "Extracted the per-command exec into a package-level seam runStep (default behaviour identical: exec.Command, Dir, stdout/stderr to os); OpenPR's loop calls it at src/promote/promote.go:185. New tests swap it and assert the exact 5-command sequence/args/dir and that a failure at each step stops the sequence with the step named and cause wrapped. OpenPR does no input validation, so none tested. Coverage 63.3% -> 74.0%.",
+        "anchor": {
+          "file": "src/promote/promote.go",
+          "line": 185,
+          "evidence": "if err := runStep(root, s); err != nil {"
+        },
+        "test": {
+          "file": "src/promote/openpr_test.go",
+          "line": 69,
+          "evidence": "func TestOpenPR_failureStopsSequence(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+      "persona": "qa",
+      "finding": {
+        "title": "Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+        "cwe": "QA-untested-ai-convert",
+        "file": "src/ai/claude.go",
+        "line": 84,
+        "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {",
+        "fix": "Test Convert against an httptest server or an injected client, and add a cf Parse test using WithAIFallback with a stub converter.",
+        "severity": "low",
+        "confidence": "medium",
+        "trace": [
+          "Coverage profile shows Convert 0.0% and cf/options.go WithAIFallback 0.0%.",
+          "Searched src/cf/*_test.go for WithAIFallback: no match; the ARM side has fallback_test.go using WithAIFallback, cf does not.",
+          "Only parseResponse and buildPrompt are unit tested in claude_test.go, so the API call, error handling and context use are unproven."
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+          "kind": "verified",
+          "body": "Mutated Claude.Convert (error wrap, text-block filter, model) and removed ai.Header in the cf and arm fallback paths: each broke a named test (restored). Run with -count=3 -shuffle=on: ai 97%, cf 84.7%, arm 73.2%, all green. Error-path tests pin warn-and-return-nil behaviour.",
+          "anchor": {
+            "file": "src/cf/fallback_e2e_test.go",
+            "line": 50,
+            "evidence": "if err := Parse(file, dest, WithAIFallback(conv)); err != nil {"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+        "ruling": "accept",
+        "reason": "Convert takes a ctx and is behind the ai.Converter interface, so a fake converter can drive cf.Parse with WithAIFallback for an unmapped type and assert the generated file and error handling. Test Claude.Convert itself only if an httptest base URL is practical; otherwise the fake-converter test through cf and arm is sufficient.",
+        "anchor": {
+          "file": "src/ai/claude.go",
+          "line": 100,
+          "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {"
+        }
+      },
+      "fix": {
+        "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+        "status": "fixed",
+        "summary": "Added tests only. Claude.Convert (src/ai/claude.go:100) is now driven against an httptest server via ANTHROPIC_BASE_URL (the SDK reads it itself, no production change): success parse, 400 error wrapped, and missing-marker response. cf.Parse and arm.ParseResources are driven with a fake ai.Converter on the success path (file content, AI header, draft, request fields) and the error path (pinned: converter error is warned, Parse returns nil, nothing written). Convert coverage 52.9% -> 100%. cancel paths not duplicated.",
+        "anchor": {
+          "file": "src/ai/claude.go",
+          "line": 100,
+          "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {"
+        },
+        "test": {
+          "file": "src/ai/claude_convert_test.go",
+          "line": 44,
+          "evidence": "func TestClaude_Convert_parsesMessagesResponse(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+      "persona": "qa",
+      "finding": {
+        "title": "TestWrite writes test.tf into the package directory and passes with no output check",
+        "cwe": "QA-weak-write-test",
+        "file": "src/tfgen/write_test.go",
+        "line": 24,
+        "evidence": "{\"Pass\", args{\"gibberine\", \".\", \"test\"}, false},",
+        "fix": "Use t.TempDir() as location and assert the file content.",
+        "severity": "low",
+        "confidence": "high",
+        "trace": [
+          "Location '.' is the source directory; src/tfgen/test.tf now exists and is hidden only by .gitignore:28 (src/tfgen/*.tf).",
+          "The test only checks err != nil; it never reads the file back, and it runs 'tofu fmt' on a real binary if present, so behaviour depends on the machine."
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+          "kind": "verified",
+          "body": "Appending a byte to the written output and making Write a no-op both failed TestWrite (restored), so the content check bites. Running the tfgen tests leaves git status unchanged (only .reviews/ untracked), since the output goes to t.TempDir().",
+          "anchor": {
+            "file": "src/tfgen/write_test.go",
+            "line": 42,
+            "evidence": "if string(got) != tt.args.output {"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+        "ruling": "accept",
+        "reason": "Confirmed: the only case writes to location \".\" and checks only the error, leaving test.tf in src/tfgen. Use t.TempDir() for the location and assert the file exists with the expected contents.",
+        "anchor": {
+          "file": "src/tfgen/write_test.go",
+          "line": 31,
+          "evidence": "if err := Write(tt.args.output, tt.args.location, tt.args.name); (err != nil) != tt.wantErr {",
+          "gone": true
+        }
+      },
+      "fix": {
+        "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+        "status": "fixed",
+        "summary": "TestWrite now writes into t.TempDir() (src/tfgen/write_test.go:31) instead of the package directory and reads the file back, asserting contents equal the input; mutating Write to append \"X\" made it fail.",
+        "anchor": {
+          "file": "src/tfgen/write_test.go",
+          "line": 31,
+          "evidence": "\t\t\tlocation := filepath.Join(t.TempDir(), tt.args.location)"
+        },
+        "test": {
+          "file": "src/tfgen/write_test.go",
+          "line": 43,
+          "evidence": "\t\t\t\tt.Errorf(\"written contents = %q, want %q\", got, tt.args.output)"
+        }
+      }
+    },
+    {
+      "id": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "persona": "reliability",
+      "finding": {
+        "title": "cf parse failures are logged at info level and the command exits 0",
+        "cwe": "REL-exit-code",
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+        "fix": "Return the error (wrapped) from the Action so main exits non-zero; log at Error level.",
+        "severity": "high",
+        "confidence": "high",
+        "trace": [
+          "main.go:56 err := cf.Parse(file, destination, opts...)",
+          "main.go:58 error is only logged at Info",
+          "main.go:61 return nil, so app.Run succeeds and log.Fatal at main.go:196 is never reached; exit status is 0",
+          "CI scripts see success after a failed or partial conversion (parse errors from cf.Parse include write failures and template errors)"
+        ]
+      },
+      "replies": [
+        {
+          "author": "ba",
+          "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+          "kind": "extend",
+          "body": "Confirmed in code; the README also never states exit-code semantics, so the intended contract for CI use is unspecified. Fixing it is a behaviour change that should be documented (non-zero on any parse/write failure), and the per-resource skip-and-continue cases (Warn) need an explicit rule on whether they count as failure.",
+          "anchor": {
+            "file": "main.go",
+            "line": 58,
+            "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+            "gone": true
+          }
+        },
+        {
+          "author": "qa",
+          "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+          "kind": "extend",
+          "body": "There is no main_test.go and tests/integration never asserts on exit status, so this behaviour is entirely unproven; the fix needs a CLI-level test (run the app with a missing file and assert a non-zero result) or it will regress. file/destination are shared closure variables across parse and bisect, which makes in-process tests order-dependent.",
+          "anchor": {
+            "file": "main.go",
+            "line": 58,
+            "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+            "gone": true
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+          "kind": "verified",
+          "body": "Built the binary to a temp dir and ran parse: missing file, invalid YAML, a directory as the file, and -d under a regular file all exit 1 with an error-level line and the FTL 'Sato failure'. examples/template.yaml still exits 0. The returned err reaches log.Fatal at the bottom of main(). TestParseFailureExitsNonZero would fail if the return were reverted to nil, since it runs the real binary and asserts non-zero. It does not cover the unwritable-destination case.",
+          "anchor": {
+            "file": "main.go",
+            "line": 66,
+            "evidence": "log.Error().Msgf(\"%v\", err.Error())",
+            "relocatedFrom": 58
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+        "ruling": "accept",
+        "reason": "Priority 2. The parse Action logs the error at Info and returns nil, so app.Run succeeds and the log.Fatal at line 196 never fires; CI, Docker and the GitHub Action cannot see failure. Fix: return the error (and log at Error); document non-zero on parse/write failure. Per-resource Warn-and-continue stays non-fatal.",
+        "anchor": {
+          "file": "main.go",
+          "line": 58,
+          "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+          "gone": true
+        }
+      },
+      "fix": {
+        "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+        "status": "fixed",
+        "summary": "The parse command Action now logs the cf.Parse error at Error level and returns it, so app.Run fails and the log.Fatal at main.go:~199 exits non-zero; main.go:56-61 is the Action of the `parse` CLI command run from main(). Per-resource Warn-and-continue inside cf.Parse is unchanged and still exits 0.",
+        "anchor": {
+          "file": "main.go",
+          "line": 66,
+          "evidence": "log.Error().Msgf(\"%v\", err.Error())",
+          "relocatedFrom": 58
+        },
+        "test": {
+          "file": "main_test.go",
+          "line": 42,
+          "evidence": "func TestParseFailureExitsNonZero(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+      "persona": "reliability",
+      "finding": {
+        "title": "bisect (arm) command also swallows Parse errors and exits 0",
+        "cwe": "REL-exit-code",
+        "file": "main.go",
+        "line": 104,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+        "fix": "Return the error from the Action instead of logging it and returning nil.",
+        "severity": "high",
+        "confidence": "high",
+        "trace": [
+          "main.go:102 err := arm.Parse(file, destination, opts...)",
+          "main.go:104 logged at Info only",
+          "main.go:107 return nil"
+        ]
+      },
+      "replies": [
+        {
+          "author": "reliability",
+          "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+          "kind": "verified",
+          "body": "Ran bisect with a missing file, malformed JSON, and a directory as the file: each exits 1 with error and FTL lines. examples/arm/smallest.json exits 0 and examples/arm/microsoft.compute/vm-simple-windows/azuredeploy.json with -d under a regular file exits 1 on the write failure. TestBisectFailureExitsNonZero would fail on revert. Extend note: smallest.json has an empty resources array, so the unwritable-destination case isn't exercised by the test fixture. Also, `see` and `promote` already return errors correctly, so I found no other return-nil-after-error paths in main.go.",
+          "anchor": {
+            "file": "main.go",
+            "line": 116,
+            "evidence": "log.Error().Msgf(\"%v\", err.Error())",
+            "relocatedFrom": 106
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+        "ruling": "accept",
+        "reason": "Priority 2, same fix as the parse command and best done in the same change. The bisect Action logs arm.Parse errors at Info and returns nil at line 107, so failures exit 0. Return the error instead.",
+        "anchor": {
+          "file": "main.go",
+          "line": 104,
+          "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+          "gone": true
+        }
+      },
+      "fix": {
+        "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+        "status": "fixed",
+        "summary": "The bisect command Action now logs the arm.Parse error at Error level and returns it instead of returning nil, so app.Run fails and the log.Fatal at the bottom of main() (main.go:~203) exits non-zero; main.go:98-110 is the Action of the `bisect` CLI command run from main(). Regression test failed before (both cases exited 0) and passes after.",
+        "anchor": {
+          "file": "main.go",
+          "line": 116,
+          "evidence": "log.Error().Msgf(\"%v\", err.Error())",
+          "relocatedFrom": 106
+        },
+        "test": {
+          "file": "main_test.go",
+          "line": 78,
+          "evidence": "func TestBisectFailureExitsNonZero(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "persona": "reliability",
+      "finding": {
+        "title": "Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+        "cwe": "REL-vertex-init",
+        "file": "src/ai/claude.go",
+        "line": 75,
+        "evidence": "opts = append(opts, vertex.WithGoogleAuth(ctx, region, project))",
+        "fix": "Validate CLOUD_ML_REGION up front and return an error; build the Vertex client with a long-lived context (context.Background()) and recover/convert init failures to errors.",
+        "severity": "medium",
+        "confidence": "medium",
+        "trace": [
+          "claude.go:85 ctx is context.WithTimeout(ctx, callTimeout) with defer cancel()",
+          "claude.go:88 c.once.Do(func() { c.init(ctx) }) passes that per-call ctx into WithGoogleAuth",
+          "vertex.WithGoogleAuth panics if CLOUD_ML_REGION is empty or ADC not found (SDK vertex.go:29-34), giving a stack trace instead of an error",
+          "the credentials/HTTP client built from the first call's ctx outlive it; once cancelled at return of the first Convert, later token refreshes can fail with context canceled for subsequent resources in the same run"
+        ]
+      },
+      "replies": [
+        {
+          "author": "ba",
+          "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+          "kind": "support",
+          "body": "The README tells users to set ANTHROPIC_VERTEX_PROJECT_ID plus CLOUD_ML_REGION for Vertex, so a missing region is a plausible user error. The documented contract is a lazy client with a 60s per-call timeout, and a user would expect a clear error rather than a panic when the fallback fires.",
+          "anchor": {
+            "file": "README.md",
+            "line": 211,
+            "evidence": "`ANTHROPIC_VERTEX_PROJECT_ID` + `CLOUD_ML_REGION` (with Google ADC) for Vertex."
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+          "kind": "verified",
+          "body": "Built the binary and ran parse --ai-fallback with project set and region empty, and with region set and GOOGLE_APPLICATION_CREDENTIALS pointing at a missing file: both now give a clear warning (the second via recover) instead of a panic, and the cached initErr is returned on every later resource. Credentials bind to context.Background(), the 60s WithTimeout still wraps Messages.New, and the API-key path is unchanged. The recover only wraps WithGoogleAuth, so it masks nothing else. I could not run go test -race because cgo is unavailable here; sync.Once publishes initErr and client safely, and ./src/ai tests pass without it.",
+          "anchor": {
+            "file": "src/ai/claude.go",
+            "line": 81,
+            "evidence": "return errors.New(\"ai: ANTHROPIC_VERTEX_PROJECT_ID is set but CLOUD_ML_REGION is empty\")"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+        "ruling": "accept",
+        "reason": "The finding stood; resolved by 346fca5. init now returns an error for an empty region and recovers panics from vertex auth setup into an error, and credentials use context.Background() rather than the per-call context.",
+        "anchor": {
+          "file": "src/ai/claude.go",
+          "line": 89,
+          "evidence": "opts = append(opts, vertex.WithGoogleAuth(context.Background(), region, project))"
+        }
+      },
+      "fix": {
+        "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+        "status": "fixed",
+        "summary": "Claude.init now returns an error for a missing CLOUD_ML_REGION, recovers vertex.WithGoogleAuth's credential panic into an error, and binds the credentials to context.Background() instead of the per-call timeout ctx; Convert (src/ai/claude.go:104, called from the converter path) surfaces the cached init error. API-key path unchanged. Test failed (panic) before, passes after.",
+        "anchor": {
+          "file": "src/ai/claude.go",
+          "line": 89,
+          "evidence": "opts = append(opts, vertex.WithGoogleAuth(context.Background(), region, project))"
+        },
+        "test": {
+          "file": "src/ai/claude_test.go",
+          "line": 116,
+          "evidence": "func TestClaude_Convert_vertexMissingRegionErrors(t *testing.T) {"
+        }
+      }
+    },
+    {
+      "id": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "persona": "reliability",
+      "finding": {
+        "title": "AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+        "cwe": "REL-ctx-cancel",
+        "file": "src/cf/lookup.go",
+        "line": 94,
+        "evidence": "res, err := conv.Convert(context.Background(), ai.Request{",
+        "fix": "Thread a signal.NotifyContext context from main through Parse into Convert; count AI failures and return a non-zero exit at the end.",
+        "severity": "low",
+        "confidence": "medium",
+        "trace": [
+          "lookup.go:94 uses context.Background(), so Ctrl-C/SIGTERM cannot interrupt an in-flight request",
+          "claude.go:85 caps each call at 60s but the SDK default retries add to this; with many unmapped resources processed serially a run can take very long",
+          "failures only log a Warn (lookup.go:54) and the run still exits 0 with missing resources"
+        ]
+      },
+      "replies": [
+        {
+          "author": "qa",
+          "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+          "kind": "extend",
+          "body": "Hard-coding context.Background() means no test can prove cancellation or timeout behaviour today; threading a ctx is testable with a fake converter blocking on ctx.Done, but it changes the Parse signature and so touches every existing cf test caller.",
+          "anchor": {
+            "file": "src/cf/lookup.go",
+            "line": 94,
+            "evidence": "res, err := conv.Convert(context.Background(), ai.Request{",
+            "gone": true
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+          "kind": "not-fixed",
+          "body": "Partial fix. The ctx reaches both fallback call sites (cf lookup.go and arm resources.go), no context.Background() remains in the fallback path, and an in-flight call is cancelled (the test proves it). But after cancellation the loop does not stop: the error is only logged at Warn and the loop continues to the next resource, calling the converter with the already-cancelled ctx. Parse then returns nil, so the process exits 0 with partial output; N remaining resources produce N immediate warnings. I confirmed the same behaviour with a built binary where every fallback fails (2 resources gave 2 warnings and a nil return). The test only checks that Parse returns. The fix needs a ctx.Err() check before each fallback call or after a failure, returning the error so main exits non-zero. The defer stop() is harmless here because log.Fatal skips it, and the process exits anyway.",
+          "anchor": {
+            "file": "src/cf/lookup.go",
+            "line": 54,
+            "evidence": "log.Warn().Err(err).Msgf(\"ai fallback failed for %s\", myType)"
+          }
+        },
+        {
+          "author": "reliability",
+          "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+          "kind": "verified",
+          "body": "Traced the chain: the check returns a wrapped ctx error, cf.Parse wraps it in parseResourcesError and arm.Parse returns it, main.go logs it at Error and returns it to log.Fatal, so exit is non-zero. I did not run a real Ctrl-C without an AI backend. The per-call 60s timeout in Claude.Convert is on a derived ctx, so a slow resource leaves the caller ctx.Err() nil and still warns and continues. The check runs after any failed fallback, so a converter that ignores ctx is still caught. A converter that succeeds after cancellation lets the next fallback fail and trip the check. Cancellation during non-AI work does not matter because nothing blocks there. Remaining resources then finish without fallback, and a cancel after the last fallback gives a complete exit 0. Ordinary-error e2e tests, go test -shuffle=on for cf, arm and ai, and go vet all pass. With the check mutated away, TestParse_cancelStopsRemainingResources and TestParseResources_cancelStopsRemainingResources fail. Restored, and git status shows only .reviews/.",
+          "anchor": {
+            "file": "src/cf/lookup.go",
+            "line": 54,
+            "evidence": "log.Warn().Err(err).Msgf(\"ai fallback failed for %s\", myType)"
+          }
+        }
+      ],
+      "state": "verified",
+      "ruling": {
+        "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+        "ruling": "accept",
+        "reason": "Confirmed: lookup.go:94 hard-codes context.Background(), so Ctrl-C cannot cancel in-flight calls. Adopt the orchestrator's plan: a cf.WithContext functional option (and arm equivalent) with main.go using signal.NotifyContext, leaving Parse's signature intact; test with a fake converter blocking on ctx.Done. Parallelising the per-resource calls is out of scope.",
+        "anchor": {
+          "file": "src/cf/lookup.go",
+          "line": 94,
+          "evidence": "res, err := conv.Convert(context.Background(), ai.Request{",
+          "gone": true
+        }
+      },
+      "fix": {
+        "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+        "status": "fixed",
+        "summary": "After an aiFallback failure, if the context is cancelled/expired the loop now stops and returns a wrapped ctx error (errors.Is Canceled holds) instead of calling the converter for every remaining resource and exiting 0. Reached from main via cf.Parse (src/cf/parse.go:70) -> parseResources src/cf/lookup.go:57 and arm.Parse (src/arm/parse.go:64) -> ParseResources src/arm/resources.go:77. Ordinary converter errors still warn and continue. Partial files left in place.",
+        "anchor": {
+          "file": "src/cf/lookup.go",
+          "line": 57,
+          "evidence": "if ctxErr := o.context().Err(); ctxErr != nil {"
+        },
+        "test": {
+          "file": "src/cf/cancel_stop_test.go",
+          "line": 43,
+          "evidence": "func TestParse_cancelStopsRemainingResources(t *testing.T) {"
+        }
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "author": "ba",
+      "index": 4,
+      "errors": [
+        "kind: nothing to verify, no fix is recorded for this finding"
+      ]
+    },
+    {
+      "author": "ba",
+      "index": 5,
+      "errors": [
+        "kind: nothing to verify, no fix is recorded for this finding"
+      ]
+    },
+    {
+      "author": "ba",
+      "index": 6,
+      "errors": [
+        "kind: nothing to verify, no fix is recorded for this finding"
+      ]
+    },
+    {
+      "author": "ba",
+      "index": 7,
+      "errors": [
+        "kind: nothing to verify, no fix is recorded for this finding"
+      ]
+    }
+  ]
+}

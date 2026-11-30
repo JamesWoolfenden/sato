@@ -1,0 +1,97 @@
+{
+  "findings": [
+    {
+      "title": "Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "cwe": "BA-param-no-description",
+      "file": "src/cf/parse.go",
+      "line": 96,
+      "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description",
+      "fix": "Guard the nil pointer and use an empty description when absent.",
+      "severity": "high",
+      "confidence": "high",
+      "trace": [
+        "Description is optional in CloudFormation Parameters",
+        "src/cf/parse.go:96 dereferences *param.Description unconditionally",
+        "Reproduced: template with Parameters.Env {Type: String} and no Description gives 'panic: runtime error: invalid memory address' at parse.go:96 (binary built from clean working tree)"
+      ],
+      "claim": {
+        "file": "README.md",
+        "line": 86,
+        "evidence": "Get yourself some valid CloudFormation*"
+      }
+    },
+    {
+      "title": "Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+      "cwe": "BA-exit-code",
+      "file": "main.go",
+      "line": 58,
+      "evidence": "log.Info().Msgf(\"%v\", err.Error())",
+      "fix": "Return the error (cli.Exit with non-zero code) from the Action and log at error level.",
+      "severity": "medium",
+      "confidence": "high",
+      "trace": [
+        "main.go:56-61 logs the Parse error at INFO and returns nil",
+        "Reproduced: 'sato parse -f nope.yaml' prints an INF line and exits 0; an unparseable template likewise exits 0",
+        "bisect has the same pattern at main.go:102-107",
+        "entrypoint.sh users get green builds with no output"
+      ]
+    },
+    {
+      "title": "README Docker example uses a nonexistent 'scan' command",
+      "cwe": "BA-docker-scan",
+      "file": "main.go",
+      "line": 48,
+      "evidence": "Name:  \"parse\",",
+      "fix": "Change to: docker run --volume $PWD:/work -w /work jameswoolfenden/sato parse -f template.yml (and add the bisect form).",
+      "severity": "medium",
+      "confidence": "high",
+      "trace": [
+        "Commands defined in main.go are parse, version, bisect, see, promote; no 'scan'",
+        "'scan -d' looks copied from a sibling tool; it also passes a directory instead of a CFN file via -f",
+        "A Docker user following the README gets an unknown-command error"
+      ],
+      "claim": {
+        "file": "README.md",
+        "line": 77,
+        "evidence": "jameswoolfenden/sato scan -d /tf"
+      }
+    },
+    {
+      "title": "GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "cwe": "BA-action-entrypoint",
+      "file": "entrypoint.sh",
+      "line": 16,
+      "evidence": "parse -f \"$INPUT_FILE\" \"$flags\"",
+      "fix": "Drop the quoted empty arg, add inputs for command/destination/ai-fallback, and exit with the status. Document it.",
+      "severity": "medium",
+      "confidence": "medium",
+      "trace": [
+        "entrypoint.sh:11 flags is empty and is quoted at line 16, so sato receives an empty positional argument",
+        "Only parse is reachable in Actions mode: no bisect, destination or --ai-fallback input",
+        "entrypoint.sh:17 stores the status in an exported var but never exits with it (and main.go returns 0 on errors anyway)",
+        "No documentation of Action inputs exists in the README"
+      ]
+    },
+    {
+      "title": "--ai-fallback help says it needs ANTHROPIC_API_KEY but Vertex auth also works",
+      "cwe": "BA-ai-flag-help",
+      "file": "main.go",
+      "line": 39,
+      "evidence": "needs ANTHROPIC_API_KEY",
+      "fix": "Update the flag help to mention both auth modes and precedence, and note that template content is sent to the model provider.",
+      "severity": "low",
+      "confidence": "medium",
+      "trace": [
+        "README documents Vertex via ANTHROPIC_VERTEX_PROJECT_ID + CLOUD_ML_REGION; src/ai/claude.go:72 selects Vertex when the project var is set",
+        "The -help text only mentions the API key; precedence when both are set is undocumented",
+        "Nowhere is it stated that template content is sent to a third party"
+      ],
+      "claim": {
+        "file": "README.md",
+        "line": 210,
+        "evidence": "Auth: set `ANTHROPIC_API_KEY` for the direct Anthropic API, or"
+      }
+    }
+  ],
+  "narrative": "git status --short and git diff --stat were clean at start. Read README, main.go flags, entrypoint.sh, Dockerfile, cf/parse.go, ai config. Reproduced the panic and exit-code behaviour with a binary built from the working tree. Did not review per-resource template correctness, ARM parity with CFN (README admits ARM is incomplete), or the promote --pr flow beyond its documentation. Residual: README ToC omits AI fallback/Promote sections; unknown resource types without --ai-fallback only produce a warning with no summary of skipped resources."
+}

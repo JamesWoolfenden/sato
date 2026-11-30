@@ -1,0 +1,154 @@
+{
+  "fixes": [
+    {
+      "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "status": "fixed",
+      "summary": "ParseVariables now only dereferences param.Description when it is non-nil, leaving an empty description otherwise; ParseVariables is called from Parse at src/cf/parse.go:64, so a Description-less parameter no longer panics.",
+      "anchor": {
+        "file": "src/cf/parse.go",
+        "line": 97,
+        "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")"
+      },
+      "test": {
+        "file": "src/cf/parse_test.go",
+        "line": 477,
+        "evidence": "func TestParseParameterWithoutDescription(t *testing.T) {"
+      }
+    },
+    {
+      "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "status": "fixed",
+      "summary": "The parse command Action now logs the cf.Parse error at Error level and returns it, so app.Run fails and the log.Fatal at main.go:~199 exits non-zero; main.go:56-61 is the Action of the `parse` CLI command run from main(). Per-resource Warn-and-continue inside cf.Parse is unchanged and still exits 0.",
+      "anchor": {
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Error().Msgf(\"%v\", err.Error())"
+      },
+      "test": {
+        "file": "main_test.go",
+        "line": 42,
+        "evidence": "func TestParseFailureExitsNonZero(t *testing.T) {"
+      }
+    },
+    {
+      "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+      "status": "fixed",
+      "summary": "The bisect command Action now logs the arm.Parse error at Error level and returns it instead of returning nil, so app.Run fails and the log.Fatal at the bottom of main() (main.go:~203) exits non-zero; main.go:98-110 is the Action of the `bisect` CLI command run from main(). Regression test failed before (both cases exited 0) and passes after.",
+      "anchor": {
+        "file": "main.go",
+        "line": 106,
+        "evidence": "log.Error().Msgf(\"%v\", err.Error())"
+      },
+      "test": {
+        "file": "main_test.go",
+        "line": 78,
+        "evidence": "func TestBisectFailureExitsNonZero(t *testing.T) {"
+      }
+    },
+    {
+      "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "status": "fixed",
+      "summary": "Claude.init now returns an error for a missing CLOUD_ML_REGION, recovers vertex.WithGoogleAuth's credential panic into an error, and binds the credentials to context.Background() instead of the per-call timeout ctx; Convert (src/ai/claude.go:104, called from the converter path) surfaces the cached init error. API-key path unchanged. Test failed (panic) before, passes after.",
+      "anchor": {
+        "file": "src/ai/claude.go",
+        "line": 89,
+        "evidence": "opts = append(opts, vertex.WithGoogleAuth(context.Background(), region, project))"
+      },
+      "test": {
+        "file": "src/ai/claude_test.go",
+        "line": 116,
+        "evidence": "func TestClaude_Convert_vertexMissingRegionErrors(t *testing.T) {"
+      }
+    },
+    {
+      "target": "qa:safepath test assertion cannot fail for the empty name",
+      "status": "fixed",
+      "summary": "Dropped the `&& name != \"\"` clause from the error check at src/safepath/safepath_test.go:31, which by operator precedence skipped errors.As for the empty name; every rejected name now must yield *UnsafePathError. Proved by temporarily making Join(\"\") return a FilepathError: the test failed, then the source was reverted.",
+      "anchor": {
+        "file": "src/safepath/safepath_test.go",
+        "line": 31,
+        "evidence": "\t\tif err == nil || !errors.As(err, &unsafe) {"
+      },
+      "test": {
+        "file": "src/safepath/safepath_test.go",
+        "line": 31,
+        "evidence": "\t\tif err == nil || !errors.As(err, &unsafe) {"
+      }
+    },
+    {
+      "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+      "status": "fixed",
+      "summary": "TestWrite now writes into t.TempDir() (src/tfgen/write_test.go:31) instead of the package directory and reads the file back, asserting contents equal the input; mutating Write to append \"X\" made it fail.",
+      "anchor": {
+        "file": "src/tfgen/write_test.go",
+        "line": 31,
+        "evidence": "\t\t\tlocation := filepath.Join(t.TempDir(), tt.args.location)"
+      },
+      "test": {
+        "file": "src/tfgen/write_test.go",
+        "line": 43,
+        "evidence": "\t\t\t\tt.Errorf(\"written contents = %q, want %q\", got, tt.args.output)"
+      }
+    },
+    {
+      "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "status": "fixed",
+      "summary": "Added src/arm/traversal_test.go: TestParseResources_unsafeNameAborts pins that ParseResources (src/arm/resources.go:96, tfgen.Write) returns a non-nil *satoerrors.UnsafePathError for names ../x, ../../x, sub/x and a backslash variant, and writes nothing outside the destination (dest is a subdir of t.TempDir(); parent walked). TestParse_resourceNameStaysInDestination drives the real arm.Parse entry point; Parse's preprocess sanitises names so the unsafe name never reaches the writer there, and the test asserts nothing lands outside dest. Production unchanged. Proved to fail: bypassing safepath.Join in src/tfgen/write.go made the abort test fail (error not UnsafePathError; ../../escaped returned nil), then restored.",
+      "anchor": {
+        "file": "src/arm/resources.go",
+        "line": 96,
+        "evidence": "\t\terr = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))"
+      },
+      "test": {
+        "file": "src/arm/traversal_test.go",
+        "line": 91,
+        "evidence": "func TestParseResources_unsafeNameAborts(t *testing.T) {"
+      }
+    },
+    {
+      "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "status": "fixed",
+      "summary": "After an aiFallback failure, if the context is cancelled/expired the loop now stops and returns a wrapped ctx error (errors.Is Canceled holds) instead of calling the converter for every remaining resource and exiting 0. Reached from main via cf.Parse (src/cf/parse.go:70) -> parseResources src/cf/lookup.go:57 and arm.Parse (src/arm/parse.go:64) -> ParseResources src/arm/resources.go:77. Ordinary converter errors still warn and continue. Partial files left in place.",
+      "anchor": {
+        "file": "src/cf/lookup.go",
+        "line": 57,
+        "evidence": "if ctxErr := o.context().Err(); ctxErr != nil {"
+      },
+      "test": {
+        "file": "src/cf/cancel_stop_test.go",
+        "line": 43,
+        "evidence": "func TestParse_cancelStopsRemainingResources(t *testing.T) {"
+      }
+    },
+    {
+      "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+      "status": "fixed",
+      "summary": "Added tests only. Claude.Convert (src/ai/claude.go:100) is now driven against an httptest server via ANTHROPIC_BASE_URL (the SDK reads it itself, no production change): success parse, 400 error wrapped, and missing-marker response. cf.Parse and arm.ParseResources are driven with a fake ai.Converter on the success path (file content, AI header, draft, request fields) and the error path (pinned: converter error is warned, Parse returns nil, nothing written). Convert coverage 52.9% -> 100%. cancel paths not duplicated.",
+      "anchor": {
+        "file": "src/ai/claude.go",
+        "line": 100,
+        "evidence": "func (c *Claude) Convert(ctx context.Context, req Request) (*Result, error) {"
+      },
+      "test": {
+        "file": "src/ai/claude_convert_test.go",
+        "line": 44,
+        "evidence": "func TestClaude_Convert_parsesMessagesResponse(t *testing.T) {"
+      }
+    },
+    {
+      "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+      "status": "fixed",
+      "summary": "Extracted the per-command exec into a package-level seam runStep (default behaviour identical: exec.Command, Dir, stdout/stderr to os); OpenPR's loop calls it at src/promote/promote.go:185. New tests swap it and assert the exact 5-command sequence/args/dir and that a failure at each step stops the sequence with the step named and cause wrapped. OpenPR does no input validation, so none tested. Coverage 63.3% -> 74.0%.",
+      "anchor": {
+        "file": "src/promote/promote.go",
+        "line": 185,
+        "evidence": "if err := runStep(root, s); err != nil {"
+      },
+      "test": {
+        "file": "src/promote/openpr_test.go",
+        "line": 69,
+        "evidence": "func TestOpenPR_failureStopsSequence(t *testing.T) {"
+      }
+    }
+  ]
+}

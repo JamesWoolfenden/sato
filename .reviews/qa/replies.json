@@ -1,0 +1,94 @@
+{
+  "replies": [
+    {
+      "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "kind": "extend",
+      "body": "Confirmed in code, and it is untested: the only Description/Parameters references in src/cf/parse_test.go are commented-out lines, so no test feeds a Parameter without Description. The fix needs a regression test with a Description-less parameter.",
+      "anchor": {
+        "file": "src/cf/parse.go",
+        "line": 96,
+        "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")"
+      }
+    },
+    {
+      "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "kind": "extend",
+      "body": "There is no main_test.go and tests/integration never asserts on exit status, so this behaviour is entirely unproven; the fix needs a CLI-level test (run the app with a missing file and assert a non-zero result) or it will regress. file/destination are shared closure variables across parse and bisect, which makes in-process tests order-dependent.",
+      "anchor": {
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())"
+      }
+    },
+    {
+      "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "kind": "support",
+      "body": "Verified: the script ends at line 17 with an export and no exit, so bash returns that assignment's status of 0 regardless of sato's result, and no test covers entrypoint.sh. Even after main.go is fixed, the Action would still report success.",
+      "anchor": {
+        "file": "entrypoint.sh",
+        "line": 17,
+        "evidence": "export sato_EXIT_CODE=$?"
+      }
+    },
+    {
+      "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "kind": "extend",
+      "body": "Hard-coding context.Background() means no test can prove cancellation or timeout behaviour today; threading a ctx is testable with a fake converter blocking on ctx.Done, but it changes the Parse signature and so touches every existing cf test caller.",
+      "anchor": {
+        "file": "src/cf/lookup.go",
+        "line": 94,
+        "evidence": "res, err := conv.Convert(context.Background(), ai.Request{"
+      }
+    },
+    {
+      "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "kind": "verified",
+      "body": "Mutated safepath.Join to stop rejecting separators: TestParseResources_unsafeNameAborts failed for all four names (restored). The Parse-level test stays green under that mutation because Parse sanitises names first, so it is only a confinement smoke test, but its comment says so honestly and the ParseResources test does pin the b6bc758 abort.",
+      "anchor": {
+        "file": "src/arm/traversal_test.go",
+        "line": 112,
+        "evidence": "_, err := ParseResources(result, funcMap, dest)"
+      }
+    },
+    {
+      "target": "qa:safepath test assertion cannot fail for the empty name",
+      "kind": "verified",
+      "body": "Mutated Join to return a non-UnsafePathError for the empty name: TestJoin failed with 'Join(\"\") = x, want UnsafePathError' (restored), so the assertion can now fail for that case.",
+      "anchor": {
+        "file": "src/safepath/safepath_test.go",
+        "line": 31,
+        "evidence": "if err == nil || !errors.As(err, &unsafe) {"
+      }
+    },
+    {
+      "target": "qa:promote.OpenPR (git push and gh pr create) has 0% coverage",
+      "kind": "verified",
+      "body": "Diff of promote.go against db7c956^ shows only the loop body moved into the runStep var, with identical exec.Command/Dir/Stdout/Stderr and error wrapping. Dropping -u from git push and removing the error wrap each failed the tests (restored); the tests are not parallel so the package var is safe, and promote coverage is 74%.",
+      "anchor": {
+        "file": "src/promote/openpr_test.go",
+        "line": 25,
+        "evidence": "runStep = func(dir string, s []string) error {"
+      }
+    },
+    {
+      "target": "qa:Claude.Convert and the cf WithAIFallback option are never exercised end to end",
+      "kind": "verified",
+      "body": "Mutated Claude.Convert (error wrap, text-block filter, model) and removed ai.Header in the cf and arm fallback paths: each broke a named test (restored). Run with -count=3 -shuffle=on: ai 97%, cf 84.7%, arm 73.2%, all green. Error-path tests pin warn-and-return-nil behaviour.",
+      "anchor": {
+        "file": "src/cf/fallback_e2e_test.go",
+        "line": 50,
+        "evidence": "if err := Parse(file, dest, WithAIFallback(conv)); err != nil {"
+      }
+    },
+    {
+      "target": "qa:TestWrite writes test.tf into the package directory and passes with no output check",
+      "kind": "verified",
+      "body": "Appending a byte to the written output and making Write a no-op both failed TestWrite (restored), so the content check bites. Running the tfgen tests leaves git status unchanged (only .reviews/ untracked), since the output goes to t.TempDir().",
+      "anchor": {
+        "file": "src/tfgen/write_test.go",
+        "line": 42,
+        "evidence": "if string(got) != tt.args.output {"
+      }
+    }
+  ]
+}

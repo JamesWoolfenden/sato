@@ -1,0 +1,94 @@
+{
+  "replies": [
+    {
+      "target": "ba:Failed parse/bisect exits 0, so scripts and the Docker/GitHub Action cannot detect failure",
+      "kind": "support",
+      "body": "Confirmed: the Parse error is logged at INFO and the Action returns nil, so app.Run succeeds and the log.Fatal on line 196 never fires. Unattended runs also get no error-level line to alert on, so the fix needs both a non-zero exit and Error level.",
+      "anchor": {
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Info().Msgf(\"%v\", err.Error())"
+      }
+    },
+    {
+      "target": "ba:GitHub Action entrypoint only supports parse, passes an empty-string arg, and drops the exit code",
+      "kind": "extend",
+      "body": "The script's last command is `export`, which always returns 0, so the script exits 0 whatever sato returned. The exit code is lost even after main.go is fixed to return errors. Replace the last line with `exit $?`, or capture the status first and then `exit \"$status\"`.",
+      "anchor": {
+        "file": "entrypoint.sh",
+        "line": 17,
+        "evidence": "export sato_EXIT_CODE=$?"
+      }
+    },
+    {
+      "target": "ba:Valid CloudFormation with a Parameter lacking Description crashes parse with a nil-pointer panic",
+      "kind": "extend",
+      "body": "The nil dereference is a panic, not a returned error, and nothing recovers it. One optional field missing from one parameter kills the whole run with a stack trace, and any files already written are left as partial output. The fix should add the nil guard and consider a recover at the Parse boundary that converts panics into errors.",
+      "anchor": {
+        "file": "src/cf/parse.go",
+        "line": 96,
+        "evidence": "myVariable.Description = strings.ReplaceAll(*param.Description, \"${\", \"$${\")"
+      }
+    },
+    {
+      "target": "qa:ARM resource-name traversal fix has no ARM-level test",
+      "kind": "extend",
+      "body": "Operationally, the same loop `continue`s with a warning on template errors but returns on a write failure. One slash-bearing or rejected name aborts the whole ARM run midway and leaves a partial set of .tf files, and main.go then logs it at INFO and exits 0. The test should pin whether a rejected name skips that resource or fails the run, and the exit code that follows.",
+      "anchor": {
+        "file": "src/arm/resources.go",
+        "line": 96,
+        "evidence": "err = tfgen.Write(output.String(), destination, *first+\".\"+strings.Replace(*name, \"var.\", \"\", 1))"
+      }
+    },
+    {
+      "target": "reliability:cf parse failures are logged at info level and the command exits 0",
+      "kind": "verified",
+      "body": "Built the binary to a temp dir and ran parse: missing file, invalid YAML, a directory as the file, and -d under a regular file all exit 1 with an error-level line and the FTL 'Sato failure'. examples/template.yaml still exits 0. The returned err reaches log.Fatal at the bottom of main(). TestParseFailureExitsNonZero would fail if the return were reverted to nil, since it runs the real binary and asserts non-zero. It does not cover the unwritable-destination case.",
+      "anchor": {
+        "file": "main.go",
+        "line": 58,
+        "evidence": "log.Error().Msgf(\"%v\", err.Error())"
+      }
+    },
+    {
+      "target": "reliability:bisect (arm) command also swallows Parse errors and exits 0",
+      "kind": "verified",
+      "body": "Ran bisect with a missing file, malformed JSON, and a directory as the file: each exits 1 with error and FTL lines. examples/arm/smallest.json exits 0 and examples/arm/microsoft.compute/vm-simple-windows/azuredeploy.json with -d under a regular file exits 1 on the write failure. TestBisectFailureExitsNonZero would fail on revert. Extend note: smallest.json has an empty resources array, so the unwritable-destination case isn't exercised by the test fixture. Also, `see` and `promote` already return errors correctly, so I found no other return-nil-after-error paths in main.go.",
+      "anchor": {
+        "file": "main.go",
+        "line": 106,
+        "evidence": "log.Error().Msgf(\"%v\", err.Error())"
+      }
+    },
+    {
+      "target": "reliability:Vertex init panics on missing region/credentials and binds credentials to a per-call 60s context",
+      "kind": "verified",
+      "body": "Built the binary and ran parse --ai-fallback with project set and region empty, and with region set and GOOGLE_APPLICATION_CREDENTIALS pointing at a missing file: both now give a clear warning (the second via recover) instead of a panic, and the cached initErr is returned on every later resource. Credentials bind to context.Background(), the 60s WithTimeout still wraps Messages.New, and the API-key path is unchanged. The recover only wraps WithGoogleAuth, so it masks nothing else. I could not run go test -race because cgo is unavailable here; sync.Once publishes initErr and client safely, and ./src/ai tests pass without it.",
+      "anchor": {
+        "file": "src/ai/claude.go",
+        "line": 81,
+        "evidence": "return errors.New(\"ai: ANTHROPIC_VERTEX_PROJECT_ID is set but CLOUD_ML_REGION is empty\")"
+      }
+    },
+    {
+      "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "kind": "not-fixed",
+      "body": "Partial fix. The ctx reaches both fallback call sites (cf lookup.go and arm resources.go), no context.Background() remains in the fallback path, and an in-flight call is cancelled (the test proves it). But after cancellation the loop does not stop: the error is only logged at Warn and the loop continues to the next resource, calling the converter with the already-cancelled ctx. Parse then returns nil, so the process exits 0 with partial output; N remaining resources produce N immediate warnings. I confirmed the same behaviour with a built binary where every fallback fails (2 resources gave 2 warnings and a nil return). The test only checks that Parse returns. The fix needs a ctx.Err() check before each fallback call or after a failure, returning the error so main exits non-zero. The defer stop() is harmless here because log.Fatal skips it, and the process exits anyway.",
+      "anchor": {
+        "file": "src/cf/lookup.go",
+        "line": 54,
+        "evidence": "log.Warn().Err(err).Msgf(\"ai fallback failed for %s\", myType)"
+      }
+    },
+    {
+      "target": "reliability:AI fallback ignores caller cancellation: Background context, no signal handling, one sequential 60s call per resource",
+      "kind": "verified",
+      "body": "Traced the chain: the check returns a wrapped ctx error, cf.Parse wraps it in parseResourcesError and arm.Parse returns it, main.go logs it at Error and returns it to log.Fatal, so exit is non-zero. I did not run a real Ctrl-C without an AI backend. The per-call 60s timeout in Claude.Convert is on a derived ctx, so a slow resource leaves the caller ctx.Err() nil and still warns and continues. The check runs after any failed fallback, so a converter that ignores ctx is still caught. A converter that succeeds after cancellation lets the next fallback fail and trip the check. Cancellation during non-AI work does not matter because nothing blocks there. Remaining resources then finish without fallback, and a cancel after the last fallback gives a complete exit 0. Ordinary-error e2e tests, go test -shuffle=on for cf, arm and ai, and go vet all pass. With the check mutated away, TestParse_cancelStopsRemainingResources and TestParseResources_cancelStopsRemainingResources fail. Restored, and git status shows only .reviews/.",
+      "anchor": {
+        "file": "src/cf/lookup.go",
+        "line": 54,
+        "evidence": "log.Warn().Err(err).Msgf(\"ai fallback failed for %s\", myType)"
+      }
+    }
+  ]
+}
