@@ -52,6 +52,11 @@ func parseResources(resources cloudformation.Resources, funcMap tftemplate.FuncM
 			if o.fallback != nil {
 				if err := aiFallback(o.context(), o.fallback, myType, item, resource, destination); err != nil {
 					log.Warn().Err(err).Msgf("ai fallback failed for %s", myType)
+
+					// A cancelled or expired context fails every remaining resource too: stop and report it.
+					if ctxErr := o.context().Err(); ctxErr != nil {
+						return fmt.Errorf("ai fallback stopped at %s: %w", item, ctxErr)
+					}
 				}
 			}
 			continue

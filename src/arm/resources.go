@@ -72,6 +72,11 @@ func ParseResources(
 			if o.fallback != nil {
 				if err := aiFallback(o.context(), o.fallback, resourceType, first, *name, myType, destination); err != nil {
 					log.Warn().Err(err).Msgf("ai fallback failed for %s", resourceType)
+
+					// A cancelled or expired context fails every remaining resource too: stop and report it.
+					if ctxErr := o.context().Err(); ctxErr != nil {
+						return nil, fmt.Errorf("ai fallback stopped at %s: %w", *name, ctxErr)
+					}
 				}
 			} else {
 				log.Warn().Msgf("no terraform mapping for %s, skipping", resourceType)
