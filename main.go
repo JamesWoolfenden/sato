@@ -36,7 +36,7 @@ func main() {
 
 	aiFlag := &cli.BoolFlag{
 		Name:        "ai-fallback",
-		Usage:       "use Claude for resource types with no template (needs ANTHROPIC_API_KEY)",
+		Usage:       "use Claude for resource types with no template (needs ANTHROPIC_API_KEY, or ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION for Vertex)",
 		Destination: &aiFallback,
 	}
 
