@@ -155,6 +155,17 @@ func updateSee(path, sourceType, tfType string) error {
 	return insertBefore(path, "\n}\n", entry)
 }
 
+// runStep runs one command in dir with output going to the terminal. It is a
+// variable so tests can replace it without invoking git or gh.
+var runStep = func(dir string, s []string) error {
+	cmd := exec.Command(s[0], s[1:]...) // #nosec G204
+	cmd.Dir = dir
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	return cmd.Run()
+}
+
 // OpenPR branches, commits the promotion edits, pushes, and opens a GitHub PR
 // via the gh CLI. Requires git and gh on PATH and an authenticated gh session.
 func OpenPR(root, sourceType, tfType string) error {
@@ -171,11 +182,7 @@ func OpenPR(root, sourceType, tfType string) error {
 	}
 
 	for _, s := range steps {
-		cmd := exec.Command(s[0], s[1:]...) // #nosec G204
-		cmd.Dir = root
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
+		if err := runStep(root, s); err != nil {
 			return fmt.Errorf("%s: %w", strings.Join(s, " "), err)
 		}
 	}
