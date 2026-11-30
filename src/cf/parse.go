@@ -93,7 +93,9 @@ func ParseVariables(
 		var myVariable Variable
 
 		DataResources, myVariable, myMap = GetVariableType(param, myVariable, DataResources, myMap)
-		myVariable.Description = strings.ReplaceAll(*param.Description, "${", "$${")
+		if param.Description != nil {
+			myVariable.Description = strings.ReplaceAll(*param.Description, "${", "$${")
+		}
 		myVariable.Name = Name
 		myVariable = GetVariableDefault(param, myVariable)
 

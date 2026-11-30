@@ -1,6 +1,8 @@
 package cf
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	tftemplate "text/template"
@@ -469,5 +471,19 @@ func TestReplaceDependant(t *testing.T) {
 				t.Errorf("ReplaceDependant() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestParseParameterWithoutDescription(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "nodesc.cg.yaml")
+	tpl := "AWSTemplateFormatVersion: 2010-09-09\r\nParameters:\r\n  NoDesc:\r\n    Type: String\r\n    Default: abc\r\nResources:\r\n  Topic:\r\n    Type: AWS::SNS::Topic\r\n"
+
+	if err := os.WriteFile(src, []byte(tpl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Parse(src, filepath.Join(dir, "out")); err != nil {
+		t.Fatalf("Parse() error = %v", err)
 	}
 }
