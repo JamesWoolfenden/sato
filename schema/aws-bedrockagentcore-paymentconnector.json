@@ -1,0 +1,156 @@
+{
+  "typeName" : "AWS::BedrockAgentCore::PaymentConnector",
+  "description" : "Resource Type definition for AWS::BedrockAgentCore::PaymentConnector",
+  "resourceLink" : {
+    "templateUri" : "/bedrock-agentcore/payments/managers/${PaymentManagerId}/connectors/${PaymentConnectorId}?region=${awsRegion}",
+    "mappings" : {
+      "PaymentManagerId" : "/PaymentManagerId",
+      "PaymentConnectorId" : "/PaymentConnectorId"
+    }
+  },
+  "definitions" : {
+    "PaymentConnectorStatus" : {
+      "type" : "string",
+      "enum" : [ "CREATING", "UPDATING", "DELETING", "READY", "CREATE_FAILED", "UPDATE_FAILED", "DELETE_FAILED", "AWS_MARKETPLACE_SUBSCRIPTION_REQUIRED", "PENDING_AUTHENTICATION", "PROVISIONING", "AUTHENTICATION_EXPIRED", "AUTHENTICATION_FAILED" ]
+    },
+    "PaymentConnectorType" : {
+      "type" : "string",
+      "enum" : [ "CoinbaseCDP", "StripePrivy", "AwsBilling" ]
+    },
+    "PaymentConnectorProvisionMode" : {
+      "type" : "string",
+      "enum" : [ "MANUAL", "QUICK_CREATE" ]
+    },
+    "CredentialsProviderConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "CoinbaseCDP" : {
+          "$ref" : "#/definitions/PaymentCredentialProviderConfiguration"
+        },
+        "StripePrivy" : {
+          "$ref" : "#/definitions/PaymentCredentialProviderConfiguration"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "PaymentCredentialProviderConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "CredentialProviderArn" : {
+          "type" : "string",
+          "description" : "The ARN of the payment credential provider"
+        }
+      },
+      "required" : [ "CredentialProviderArn" ],
+      "additionalProperties" : false
+    }
+  },
+  "properties" : {
+    "PaymentManagerId" : {
+      "type" : "string",
+      "description" : "The identifier of the parent payment manager",
+      "pattern" : "^([0-9a-z][-]?){1,100}-[0-9a-z]{10}$"
+    },
+    "PaymentConnectorId" : {
+      "type" : "string",
+      "description" : "The unique identifier for the payment connector",
+      "pattern" : "^([0-9a-z][-]?){1,100}-[0-9a-z]{10}$"
+    },
+    "PaymentConnectorArn" : {
+      "type" : "string",
+      "description" : "Synthetic ARN for the payment connector (used for engine resolution)",
+      "pattern" : "^arn:aws[-a-z]{0,7}:bedrock-agentcore:[a-z0-9-]+:[0-9]{12}:payment-manager/[a-z0-9-]+/connector/[a-z0-9-]+$"
+    },
+    "ConnectorName" : {
+      "type" : "string",
+      "description" : "The name of the payment connector",
+      "pattern" : "^[a-zA-Z][a-zA-Z0-9_]{0,47}$"
+    },
+    "Description" : {
+      "type" : "string",
+      "description" : "A description of the payment connector",
+      "minLength" : 1,
+      "maxLength" : 4096,
+      "pattern" : "^[a-zA-Z0-9\\s]+$"
+    },
+    "ConnectorType" : {
+      "$ref" : "#/definitions/PaymentConnectorType"
+    },
+    "ProvisionMode" : {
+      "$ref" : "#/definitions/PaymentConnectorProvisionMode",
+      "description" : "The provision mode for creating the connector. MANUAL requires CredentialProviderConfigurations; QUICK_CREATE orchestrates OAuth consent and credential provisioning."
+    },
+    "CredentialProviderConfigurations" : {
+      "type" : "array",
+      "description" : "The credential provider configurations for the connector. Required when ProvisionMode is MANUAL or not specified. Empty for QUICK_CREATE until provisioning completes.",
+      "items" : {
+        "$ref" : "#/definitions/CredentialsProviderConfiguration"
+      },
+      "minItems" : 0,
+      "maxItems" : 1,
+      "insertionOrder" : false
+    },
+    "ConnectorStatus" : {
+      "$ref" : "#/definitions/PaymentConnectorStatus"
+    },
+    "ConnectorCreatedAt" : {
+      "type" : "string",
+      "format" : "date-time",
+      "description" : "The timestamp when the connector was created"
+    },
+    "ConnectorLastUpdatedAt" : {
+      "type" : "string",
+      "format" : "date-time",
+      "description" : "The timestamp when the connector was last updated"
+    },
+    "AuthorizationUrl" : {
+      "type" : "string",
+      "description" : "The URL the user must open to complete OAuth consent. Only present when ConnectorStatus is PENDING_AUTHENTICATION.",
+      "pattern" : "^https://[^\\p{C}]*$",
+      "maxLength" : 4096
+    },
+    "AwsBillingIamRoleArn" : {
+      "type" : "string",
+      "description" : "The ARN of the AWS Marketplace service-linked role in the payment manager's account, set by the service. Only present for AwsBilling connectors.",
+      "minLength" : 1,
+      "maxLength" : 2048,
+      "pattern" : "^arn:aws(-[^:]+)?:iam::([0-9]{12})?:role/.+$"
+    }
+  },
+  "additionalProperties" : false,
+  "required" : [ "PaymentManagerId", "ConnectorName", "ConnectorType" ],
+  "readOnlyProperties" : [ "/properties/PaymentConnectorId", "/properties/PaymentConnectorArn", "/properties/ConnectorStatus", "/properties/ConnectorCreatedAt", "/properties/ConnectorLastUpdatedAt", "/properties/AuthorizationUrl", "/properties/AwsBillingIamRoleArn" ],
+  "createOnlyProperties" : [ "/properties/PaymentManagerId", "/properties/ConnectorName", "/properties/ProvisionMode", "/properties/ConnectorType" ],
+  "primaryIdentifier" : [ "/properties/PaymentConnectorArn" ],
+  "additionalIdentifiers" : [ [ "/properties/PaymentManagerId", "/properties/PaymentConnectorId" ] ],
+  "tagging" : {
+    "taggable" : false
+  },
+  "handlers" : {
+    "create" : {
+      "permissions" : [ "bedrock-agentcore:CreatePaymentConnector", "bedrock-agentcore:GetPaymentConnector", "bedrock-agentcore:GetPaymentCredentialProvider", "iam:GetRole" ]
+    },
+    "read" : {
+      "permissions" : [ "bedrock-agentcore:GetPaymentConnector" ]
+    },
+    "update" : {
+      "permissions" : [ "bedrock-agentcore:UpdatePaymentConnector", "bedrock-agentcore:GetPaymentConnector", "bedrock-agentcore:GetPaymentCredentialProvider" ]
+    },
+    "delete" : {
+      "permissions" : [ "bedrock-agentcore:DeletePaymentConnector", "bedrock-agentcore:GetPaymentConnector" ]
+    },
+    "list" : {
+      "permissions" : [ "bedrock-agentcore:ListPaymentConnectors" ],
+      "handlerSchema" : {
+        "properties" : {
+          "PaymentManagerId" : {
+            "type" : "string",
+            "pattern" : "^([0-9a-z][-]?){1,100}-[0-9a-z]{10}$"
+          }
+        },
+        "required" : [ "PaymentManagerId" ]
+      }
+    }
+  },
+  "writeOnlyProperties" : [ "/properties/ProvisionMode" ]
+}

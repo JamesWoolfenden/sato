@@ -22,7 +22,7 @@
     },
     "OnlineEvaluationConfigStatus" : {
       "type" : "string",
-      "enum" : [ "ACTIVE", "CREATING", "CREATE_FAILED", "UPDATING", "UPDATE_FAILED", "DELETING" ]
+      "enum" : [ "ACTIVE", "CREATING", "CREATE_FAILED", "UPDATING", "UPDATE_FAILED", "DELETING", "ERROR" ]
     },
     "ExecutionStatus" : {
       "type" : "string",
@@ -53,6 +53,19 @@
             "pattern" : "^[.\\-_/#A-Za-z0-9]+$"
           },
           "minItems" : 1,
+          "maxItems" : 10,
+          "insertionOrder" : false
+        },
+        "LogGroupNamePrefixes" : {
+          "type" : "array",
+          "description" : "The list of CloudWatch log group name prefixes to monitor for agent traces. Mutually exclusive with LogGroupNames; specify exactly one of the two selectors.",
+          "items" : {
+            "type" : "string",
+            "minLength" : 1,
+            "maxLength" : 512,
+            "pattern" : "^[.\\-_/#A-Za-z0-9]+$"
+          },
+          "minItems" : 1,
           "maxItems" : 5,
           "insertionOrder" : false
         },
@@ -70,7 +83,12 @@
           "insertionOrder" : false
         }
       },
-      "required" : [ "LogGroupNames", "ServiceNames" ],
+      "required" : [ "ServiceNames" ],
+      "oneOf" : [ {
+        "required" : [ "LogGroupNames" ]
+      }, {
+        "required" : [ "LogGroupNamePrefixes" ]
+      } ],
       "additionalProperties" : false
     },
     "EvaluatorReference" : {
@@ -79,8 +97,8 @@
       "properties" : {
         "EvaluatorId" : {
           "type" : "string",
-          "description" : "The unique identifier of the evaluator.",
-          "pattern" : "^(Builtin\\.[a-zA-Z0-9_-]+|[a-zA-Z][a-zA-Z0-9-_]{0,99}-[a-zA-Z0-9]{10})$"
+          "description" : "The ID of the evaluator: a built-in evaluator ID (Builtin.*), a managed third-party evaluator ID (ThirdParty.<provider>.<name>), or a custom evaluator ID. For a custom evaluator in the same template, use Fn::GetAtt with EvaluatorId. Ref returns the evaluator ARN, which this property does not accept.",
+          "pattern" : "^(Builtin\\.[a-zA-Z0-9._-]+|ThirdParty\\.[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+|[a-zA-Z][a-zA-Z0-9-_]{0,99}-[a-zA-Z0-9]{10})$"
         }
       },
       "required" : [ "EvaluatorId" ],
@@ -198,9 +216,62 @@
       "properties" : {
         "LogGroupName" : {
           "type" : "string",
-          "description" : "The CloudWatch log group name for evaluation results."
+          "description" : "The CloudWatch log group name for evaluation results. Omit to use the service-managed default log group.",
+          "minLength" : 1,
+          "maxLength" : 512,
+          "pattern" : "^[.\\-_/#A-Za-z0-9]+$"
+        },
+        "MetricsNamespace" : {
+          "type" : "string",
+          "description" : "The CloudWatch metrics namespace for evaluation result metrics. Omit to use the service-managed default namespace.",
+          "minLength" : 1,
+          "maxLength" : 255,
+          "pattern" : "^[a-zA-Z0-9._#/:-]+$"
+        },
+        "ResultDestination" : {
+          "type" : "string",
+          "description" : "Where evaluation results are written. DEDICATED_LOG_GROUP, the default when omitted, writes to a dedicated result log group. SOURCE_LOG_GROUP writes results back to the trace source log group; LogGroupName must not be specified with SOURCE_LOG_GROUP.",
+          "enum" : [ "DEDICATED_LOG_GROUP", "SOURCE_LOG_GROUP" ]
         }
       },
+      "additionalProperties" : false
+    },
+    "Insight" : {
+      "type" : "object",
+      "description" : "An insight configuration for failure analysis.",
+      "properties" : {
+        "InsightId" : {
+          "type" : "string",
+          "description" : "The unique identifier of the insight.",
+          "minLength" : 1,
+          "maxLength" : 256,
+          "pattern" : "^[a-zA-Z][a-zA-Z0-9._]+$"
+        }
+      },
+      "required" : [ "InsightId" ],
+      "additionalProperties" : false
+    },
+    "ClusteringFrequency" : {
+      "type" : "string",
+      "description" : "The frequency at which clustering reports are generated.",
+      "enum" : [ "DAILY", "WEEKLY", "MONTHLY" ]
+    },
+    "ClusteringConfig" : {
+      "type" : "object",
+      "description" : "The configuration for clustering analysis of evaluation results.",
+      "properties" : {
+        "Frequencies" : {
+          "type" : "array",
+          "description" : "The list of frequencies at which clustering reports are generated.",
+          "items" : {
+            "$ref" : "#/definitions/ClusteringFrequency"
+          },
+          "minItems" : 0,
+          "maxItems" : 3,
+          "insertionOrder" : false
+        }
+      },
+      "required" : [ "Frequencies" ],
       "additionalProperties" : false
     }
   },
@@ -243,8 +314,8 @@
       "items" : {
         "$ref" : "#/definitions/EvaluatorReference"
       },
-      "minItems" : 1,
-      "maxItems" : 10,
+      "minItems" : 0,
+      "maxItems" : 25,
       "insertionOrder" : false
     },
     "Rule" : {
@@ -279,11 +350,25 @@
       "items" : {
         "$ref" : "#/definitions/Tag"
       }
+    },
+    "Insights" : {
+      "type" : "array",
+      "description" : "The list of insights to enable for failure analysis.",
+      "items" : {
+        "$ref" : "#/definitions/Insight"
+      },
+      "minItems" : 0,
+      "maxItems" : 10,
+      "insertionOrder" : false
+    },
+    "ClusteringConfig" : {
+      "$ref" : "#/definitions/ClusteringConfig",
+      "description" : "The configuration for clustering analysis of evaluation results."
     }
   },
   "additionalProperties" : false,
-  "required" : [ "OnlineEvaluationConfigName", "DataSourceConfig", "EvaluationExecutionRoleArn", "Evaluators", "Rule" ],
-  "readOnlyProperties" : [ "/properties/OnlineEvaluationConfigId", "/properties/OnlineEvaluationConfigArn", "/properties/Status", "/properties/OutputConfig", "/properties/CreatedAt", "/properties/UpdatedAt" ],
+  "required" : [ "OnlineEvaluationConfigName", "DataSourceConfig", "EvaluationExecutionRoleArn", "Rule" ],
+  "readOnlyProperties" : [ "/properties/OnlineEvaluationConfigId", "/properties/OnlineEvaluationConfigArn", "/properties/Status", "/properties/CreatedAt", "/properties/UpdatedAt" ],
   "createOnlyProperties" : [ "/properties/OnlineEvaluationConfigName" ],
   "primaryIdentifier" : [ "/properties/OnlineEvaluationConfigArn" ],
   "additionalIdentifiers" : [ [ "/properties/OnlineEvaluationConfigId" ] ],
@@ -297,13 +382,13 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "bedrock-agentcore:CreateOnlineEvaluationConfig", "bedrock-agentcore:GetOnlineEvaluationConfig", "bedrock-agentcore:TagResource", "iam:PassRole", "logs:DescribeLogGroups", "logs:DescribeIndexPolicies", "logs:PutIndexPolicy" ]
+      "permissions" : [ "bedrock-agentcore:CreateOnlineEvaluationConfig", "bedrock-agentcore:GetOnlineEvaluationConfig", "bedrock-agentcore:TagResource", "iam:PassRole", "lambda:GetFunction", "lambda:InvokeFunction", "logs:DescribeLogGroups", "logs:DescribeIndexPolicies", "logs:PutIndexPolicy" ]
     },
     "read" : {
       "permissions" : [ "bedrock-agentcore:GetOnlineEvaluationConfig", "bedrock-agentcore:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "bedrock-agentcore:UpdateOnlineEvaluationConfig", "bedrock-agentcore:GetOnlineEvaluationConfig", "bedrock-agentcore:TagResource", "bedrock-agentcore:UntagResource", "iam:PassRole", "logs:DescribeLogGroups", "logs:DescribeIndexPolicies", "logs:PutIndexPolicy" ]
+      "permissions" : [ "bedrock-agentcore:UpdateOnlineEvaluationConfig", "bedrock-agentcore:GetOnlineEvaluationConfig", "bedrock-agentcore:TagResource", "bedrock-agentcore:UntagResource", "iam:PassRole", "lambda:GetFunction", "lambda:InvokeFunction", "logs:DescribeLogGroups", "logs:DescribeIndexPolicies", "logs:PutIndexPolicy" ]
     },
     "delete" : {
       "permissions" : [ "bedrock-agentcore:DeleteOnlineEvaluationConfig", "bedrock-agentcore:GetOnlineEvaluationConfig" ]

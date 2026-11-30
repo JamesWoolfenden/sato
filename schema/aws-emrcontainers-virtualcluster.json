@@ -100,11 +100,15 @@
       "minLength" : 1,
       "maxLength" : 64,
       "pattern" : "[0-9a-z]+"
+    },
+    "SessionEnabled" : {
+      "description" : "Whether the virtual cluster is session-enabled for Spark Connect.",
+      "type" : "boolean"
     }
   },
   "additionalProperties" : false,
   "required" : [ "Name", "ContainerProvider" ],
-  "createOnlyProperties" : [ "/properties/ContainerProvider", "/properties/Name" ],
+  "createOnlyProperties" : [ "/properties/ContainerProvider", "/properties/Name", "/properties/SecurityConfigurationId", "/properties/SessionEnabled" ],
   "readOnlyProperties" : [ "/properties/Arn", "/properties/Id" ],
   "primaryIdentifier" : [ "/properties/Id" ],
   "tagging" : {
@@ -117,7 +121,8 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "emr-containers:CreateVirtualCluster", "emr-containers:TagResource", "iam:CreateServiceLinkedRole" ]
+      "permissions" : [ "emr-containers:CreateVirtualCluster", "emr-containers:DescribeVirtualCluster", "emr-containers:TagResource", "iam:CreateServiceLinkedRole" ],
+      "timeoutInMinutes" : 60
     },
     "read" : {
       "permissions" : [ "emr-containers:DescribeVirtualCluster" ]

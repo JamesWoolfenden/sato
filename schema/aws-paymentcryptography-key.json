@@ -115,6 +115,20 @@
         },
         "StatusMessage" : {
           "type" : "string"
+        },
+        "KmsEncryptionKeyArn" : {
+          "type" : "string",
+          "maxLength" : 2048,
+          "minLength" : 20,
+          "pattern" : "^arn:aws(-[^:]+)?:kms:[a-z0-9-]{1,20}:[0-9]{12}:key/[a-zA-Z0-9-]+$",
+          "description" : "The ARN of the AWS KMS key that protects the replica in this region."
+        },
+        "KmsEncryptionKeyId" : {
+          "type" : "string",
+          "maxLength" : 2048,
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9:/_-]+$",
+          "description" : "The AWS KMS key requested for this region, when replication failed before its ARN was known."
         }
       },
       "required" : [ "Status" ],
@@ -166,6 +180,13 @@
     "KeyState" : {
       "$ref" : "#/definitions/KeyState"
     },
+    "Policy" : {
+      "type" : "string",
+      "maxLength" : 20480,
+      "minLength" : 1,
+      "pattern" : "^[\\u0009\\u000A\\u000D\\u0020-\\u00FF]+$",
+      "description" : "The resource-based policy attached to the key, in JSON format."
+    },
     "ReplicationRegions" : {
       "type" : "array",
       "items" : {
@@ -192,13 +213,13 @@
   "primaryIdentifier" : [ "/properties/KeyIdentifier" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:CreateKey", "payment-cryptography:TagResource" ]
+      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:CreateKey", "payment-cryptography:TagResource", "payment-cryptography:PutResourcePolicy" ]
     },
     "read" : {
-      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:ListTagsForResource" ]
+      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:ListTagsForResource", "payment-cryptography:GetResourcePolicy" ]
     },
     "update" : {
-      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:ListTagsForResource", "payment-cryptography:TagResource", "payment-cryptography:UntagResource", "payment-cryptography:StartKeyUsage", "payment-cryptography:StopKeyUsage", "payment-cryptography:AddKeyReplicationRegions", "payment-cryptography:RemoveKeyReplicationRegions" ]
+      "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:ListTagsForResource", "payment-cryptography:TagResource", "payment-cryptography:UntagResource", "payment-cryptography:StartKeyUsage", "payment-cryptography:StopKeyUsage", "payment-cryptography:AddKeyReplicationRegions", "payment-cryptography:RemoveKeyReplicationRegions", "payment-cryptography:PutResourcePolicy", "payment-cryptography:DeleteResourcePolicy" ]
     },
     "delete" : {
       "permissions" : [ "payment-cryptography:GetKey", "payment-cryptography:DeleteKey" ]

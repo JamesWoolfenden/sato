@@ -6,7 +6,7 @@
     "taggable" : true,
     "tagOnCreate" : true,
     "tagUpdatable" : true,
-    "cloudFormationSystemTags" : false,
+    "cloudFormationSystemTags" : true,
     "tagProperty" : "/properties/Tags",
     "permissions" : [ "dms:AddTagsToResource", "dms:RemoveTagsFromResource", "dms:ListTagsForResource" ]
   },
@@ -64,7 +64,7 @@
       "maxLength" : 255
     },
     "DataProviderIdentifier" : {
-      "description" : "The property describes an identifier for the data provider. It is used for describing/deleting/modifying can be name/arn",
+      "description" : "[DEPRECATED] This property is unused and will be ignored. Identity is managed via the resource ARN (primaryIdentifier) and Name (additionalIdentifier).",
       "type" : "string",
       "minLength" : 1,
       "maxLength" : 255
@@ -94,6 +94,11 @@
     },
     "ExactSettings" : {
       "description" : "The property describes the exact settings which can be modified",
+      "type" : "boolean",
+      "default" : false
+    },
+    "Virtual" : {
+      "description" : "Indicates whether the data provider is virtual.",
       "type" : "boolean",
       "default" : false
     },
@@ -177,6 +182,14 @@
             },
             "SecretsManagerSecurityDbEncryptionAccessRoleArn" : {
               "type" : "string"
+            },
+            "S3Path" : {
+              "type" : "string",
+              "description" : "The path for the Amazon S3 bucket that the application uses for accessing the user-defined schema."
+            },
+            "S3AccessRoleArn" : {
+              "type" : "string",
+              "description" : "The ARN for the role the application uses to access its Amazon S3 bucket."
             }
           },
           "required" : [ "ServerName", "Port", "SslMode", "DatabaseName" ],
@@ -200,6 +213,14 @@
             },
             "CertificateArn" : {
               "type" : "string"
+            },
+            "S3Path" : {
+              "type" : "string",
+              "description" : "The path for the Amazon S3 bucket that the application uses for accessing the user-defined schema."
+            },
+            "S3AccessRoleArn" : {
+              "type" : "string",
+              "description" : "The ARN for the role the application uses to access its Amazon S3 bucket."
             }
           },
           "required" : [ "ServerName", "Port", "SslMode", "DatabaseName" ],
@@ -315,6 +336,12 @@
             },
             "CertificateArn" : {
               "type" : "string"
+            },
+            "EncryptionAlgorithm" : {
+              "type" : "integer"
+            },
+            "SecurityMechanism" : {
+              "type" : "integer"
             }
           },
           "required" : [ "ServerName", "Port", "SslMode", "DatabaseName" ],
@@ -410,7 +437,8 @@
   "primaryIdentifier" : [ "/properties/DataProviderArn" ],
   "additionalIdentifiers" : [ [ "/properties/DataProviderName" ] ],
   "readOnlyProperties" : [ "/properties/DataProviderArn", "/properties/DataProviderCreationTime" ],
-  "writeOnlyProperties" : [ "/properties/DataProviderIdentifier", "/properties/ExactSettings" ],
+  "writeOnlyProperties" : [ "/properties/ExactSettings", "/properties/DataProviderIdentifier" ],
+  "deprecatedProperties" : [ "/properties/DataProviderIdentifier" ],
   "handlers" : {
     "create" : {
       "permissions" : [ "dms:CreateDataProvider", "dms:ListDataProviders", "dms:DescribeDataProviders", "dms:AddTagsToResource", "dms:ListTagsForResource", "iam:GetRole", "iam:PassRole" ]
@@ -419,7 +447,7 @@
       "permissions" : [ "dms:ListDataProviders", "dms:DescribeDataProviders", "dms:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "dms:UpdateDataProvider", "dms:ModifyDataProvider", "dms:AddTagsToResource", "dms:RemoveTagsFromResource", "dms:ListTagsForResource" ]
+      "permissions" : [ "dms:UpdateDataProvider", "dms:ModifyDataProvider", "dms:AddTagsToResource", "dms:RemoveTagsFromResource", "dms:ListTagsForResource", "iam:GetRole", "iam:PassRole" ]
     },
     "delete" : {
       "permissions" : [ "dms:DeleteDataProvider" ]

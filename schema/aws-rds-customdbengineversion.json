@@ -53,7 +53,7 @@
     },
     "Engine" : {
       "type" : "string",
-      "description" : "The database engine to use for your custom engine version (CEV).\n Valid values:\n  +   ``custom-oracle-ee`` \n  +   ``custom-oracle-ee-cdb``",
+      "description" : "The database engine to use for your custom engine version (CEV).\n Valid values:\n  +   ``custom-oracle-ee`` \n  +   ``custom-oracle-ee-cdb`` \n  +   ``sqlserver-dev-ee`` \n  +   ``sqlserver-ee`` \n  +   ``sqlserver-se``",
       "minLength" : 1,
       "maxLength" : 35
     },
@@ -95,7 +95,15 @@
       "type" : "string",
       "description" : "A value that indicates the status of a custom engine version (CEV).",
       "default" : "available",
-      "enum" : [ "available", "inactive", "inactive-except-restore" ]
+      "enum" : [ "available", "inactive", "inactive-except-restore", "pending-validation" ]
+    },
+    "DatabaseInstallationFiles" : {
+      "type" : "array",
+      "description" : "",
+      "insertionOrder" : false,
+      "items" : {
+        "type" : "string"
+      }
     },
     "Tags" : {
       "description" : "A list of tags. For more information, see [Tagging Amazon RDS Resources](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Tagging.html) in the *Amazon RDS User Guide.*",
@@ -117,10 +125,10 @@
   "writeOnlyProperties" : [ "/properties/Manifest", "/properties/SourceCustomDbEngineVersionIdentifier", "/properties/UseAwsProvidedLatestImage" ],
   "readOnlyProperties" : [ "/properties/DBEngineVersionArn" ],
   "primaryIdentifier" : [ "/properties/Engine", "/properties/EngineVersion" ],
-  "createOnlyProperties" : [ "/properties/Engine", "/properties/EngineVersion", "/properties/DatabaseInstallationFilesS3BucketName", "/properties/DatabaseInstallationFilesS3Prefix", "/properties/ImageId", "/properties/KMSKeyId", "/properties/Manifest", "/properties/SourceCustomDbEngineVersionIdentifier", "/properties/UseAwsProvidedLatestImage" ],
+  "createOnlyProperties" : [ "/properties/Engine", "/properties/EngineVersion", "/properties/DatabaseInstallationFilesS3BucketName", "/properties/DatabaseInstallationFilesS3Prefix", "/properties/DatabaseInstallationFiles", "/properties/ImageId", "/properties/KMSKeyId", "/properties/Manifest", "/properties/SourceCustomDbEngineVersionIdentifier", "/properties/UseAwsProvidedLatestImage" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "ec2:CopySnapshot", "ec2:DeleteSnapshot", "ec2:DescribeSnapshots", "kms:CreateGrant", "kms:Decrypt", "kms:DescribeKey", "kms:GenerateDataKey", "kms:ReEncrypt", "mediaimport:CreateDatabaseBinarySnapshot", "rds:AddTagsToResource", "rds:CreateCustomDBEngineVersion", "rds:DescribeDBEngineVersions", "rds:ModifyCustomDBEngineVersion", "s3:CreateBucket", "s3:GetObject", "s3:GetObjectAcl", "s3:GetObjectTagging", "s3:ListBucket", "s3:PutBucketObjectLockConfiguration", "s3:PutBucketPolicy", "s3:PutBucketVersioning" ],
+      "permissions" : [ "ec2:CopySnapshot", "ec2:DeleteSnapshot", "ec2:DescribeImages", "ec2:DescribeSnapshots", "iam:CreateServiceLinkedRole", "kms:CreateGrant", "kms:Decrypt", "kms:DescribeKey", "kms:GenerateDataKey", "kms:ReEncrypt", "mediaimport:CreateDatabaseBinarySnapshot", "rds:AddTagsToResource", "rds:CreateCustomDBEngineVersion", "rds:DescribeDBEngineVersions", "rds:ModifyCustomDBEngineVersion", "s3:CreateBucket", "s3:GetObject", "s3:GetObjectAcl", "s3:GetObjectTagging", "s3:ListBucket", "s3:PutBucketObjectLockConfiguration", "s3:PutBucketPolicy", "s3:PutBucketVersioning" ],
       "timeoutInMinutes" : 600
     },
     "read" : {

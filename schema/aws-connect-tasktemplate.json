@@ -30,7 +30,6 @@
     "FieldOption" : {
       "description" : "Single select field identifier",
       "type" : "string",
-      "pattern" : "^[A-Za-z0-9](?:[A-Za-z0-9_.,\\s-]*[A-Za-z0-9_.,-])?$",
       "minLength" : 1,
       "maxLength" : 100
     },
@@ -191,12 +190,24 @@
     "ContactFlowArn" : {
       "description" : "The identifier of the contact flow.",
       "type" : "string",
-      "pattern" : "^$|arn:aws[-a-z0-9]*:connect:[-a-z0-9]*:[0-9]{12}:instance/[-a-zA-Z0-9]*/contact-flow/[-a-zA-Z0-9]*$"
+      "pattern" : "^$|arn:aws[-a-z0-9]*:connect:[-a-z0-9]*:[0-9]{12}:instance/[-a-zA-Z0-9]*/contact-flow/[-a-zA-Z0-9]*(:[a-zA-Z0-9-]+)?$"
     },
     "SelfAssignContactFlowArn" : {
       "description" : "The identifier of the contact flow.",
       "type" : "string",
-      "pattern" : "^$|arn:aws[-a-z0-9]*:connect:[-a-z0-9]*:[0-9]{12}:instance/[-a-zA-Z0-9]*/contact-flow/[-a-zA-Z0-9]*$"
+      "pattern" : "^$|arn:aws[-a-z0-9]*:connect:[-a-z0-9]*:[0-9]{12}:instance/[-a-zA-Z0-9]*/contact-flow/[-a-zA-Z0-9]*(:[a-zA-Z0-9-]+)?$"
+    },
+    "ContactHooks" : {
+      "description" : "The contact hooks for the task template.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "WrapUpFlowArn" : {
+          "description" : "The identifier (arn) of the flow module that runs when an agent attempts to disconnect from a task created by referencing this template. If no agent ever connects to the task, the flow module runs when the task is terminated.",
+          "type" : "string",
+          "pattern" : "^arn:aws[-a-z0-9]*:connect:[-a-z0-9]*:[0-9]{12}:instance/[-a-zA-Z0-9]*/flow-module/[-a-zA-Z0-9]*$"
+        }
+      }
     },
     "Constraints" : {
       "description" : "The constraints for the task template",
@@ -250,7 +261,7 @@
   "required" : [ "InstanceArn" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "connect:CreateTaskTemplate", "connect:TagResource" ]
+      "permissions" : [ "connect:CreateTaskTemplate", "connect:DeleteTaskTemplate", "connect:ListTaskTemplates", "connect:TagResource" ]
     },
     "read" : {
       "permissions" : [ "connect:GetTaskTemplate" ]

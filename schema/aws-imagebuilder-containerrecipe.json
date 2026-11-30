@@ -1,11 +1,12 @@
 {
   "typeName" : "AWS::ImageBuilder::ContainerRecipe",
-  "description" : "Resource schema for AWS::ImageBuilder::ContainerRecipe",
+  "description" : "Resource Type definition for AWS::ImageBuilder::ContainerRecipe",
   "sourceUrl" : "https://github.com/aws-cloudformation/aws-cloudformation-resource-providers-imagebuilder.git",
   "properties" : {
     "Arn" : {
       "description" : "The Amazon Resource Name (ARN) of the container recipe.",
-      "type" : "string"
+      "type" : "string",
+      "pattern" : "^arn:[^:]+:imagebuilder:[^:]+:[^:]+:container-recipe/.+$"
     },
     "Name" : {
       "description" : "The name of the container recipe.",
@@ -183,7 +184,7 @@
         "VolumeType" : {
           "description" : "Use to override the device's volume type.",
           "type" : "string",
-          "enum" : [ "standard", "io1", "io2", "gp2", "gp3", "sc1", "st1" ]
+          "enum" : [ "standard", "io1", "io2", "io2a", "gp2", "gp3", "gp3a", "sc1", "st1" ]
         }
       }
     },
@@ -255,11 +256,14 @@
   "primaryIdentifier" : [ "/properties/Arn" ],
   "createOnlyProperties" : [ "/properties/Name", "/properties/Version", "/properties/ContainerType", "/properties/TargetRepository", "/properties/InstanceConfiguration", "/properties/ParentImage", "/properties/Description", "/properties/DockerfileTemplateUri", "/properties/DockerfileTemplateData", "/properties/ImageOsVersionOverride", "/properties/KmsKeyId", "/properties/PlatformOverride", "/properties/WorkingDirectory", "/properties/Components" ],
   "writeOnlyProperties" : [ "/properties/DockerfileTemplateData", "/properties/DockerfileTemplateUri", "/properties/ImageOsVersionOverride", "/properties/PlatformOverride" ],
+  "propertyTransform" : {
+    "/properties/Version" : "$join([\"^\", $replace($replace(Version, \".\", \"\\\\.\"), \"x\", \"[0-9]+\"), \"$\"])"
+  },
   "tagging" : {
     "taggable" : true,
     "tagOnCreate" : true,
     "tagUpdatable" : true,
-    "cloudFormationSystemTags" : true,
+    "cloudFormationSystemTags" : false,
     "tagProperty" : "/properties/Tags",
     "permissions" : [ "imagebuilder:TagResource", "imagebuilder:UntagResource" ]
   },

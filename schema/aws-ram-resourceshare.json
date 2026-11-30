@@ -10,6 +10,7 @@
   "typeName" : "AWS::RAM::ResourceShare",
   "readOnlyProperties" : [ "/properties/Arn", "/properties/Status", "/properties/CreationTime", "/properties/LastUpdatedTime", "/properties/FeatureSet", "/properties/OwningAccountId" ],
   "description" : "Resource type definition for AWS::RAM::ResourceShare",
+  "createOnlyProperties" : [ "/properties/ResourceShareConfiguration/RetainSharingOnAccountLeaveOrganization" ],
   "primaryIdentifier" : [ "/properties/Arn" ],
   "required" : [ "Name" ],
   "sourceUrl" : "https://github.com/aws-cloudformation/aws-cloudformation-resource-providers-ram",
@@ -33,6 +34,61 @@
   "writeOnlyProperties" : [ "/properties/PermissionArns", "/properties/Principals", "/properties/ResourceArns", "/properties/Sources" ],
   "additionalProperties" : false,
   "definitions" : {
+    "PermissionTemplateParameter" : {
+      "description" : "A single template parameter name and its values for a managed permission.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Values" : {
+          "description" : "The values for the template parameter.",
+          "insertionOrder" : false,
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "Name" : {
+          "description" : "The name of the template parameter.",
+          "type" : "string"
+        }
+      },
+      "required" : [ "Name", "Values" ]
+    },
+    "ResourceShareConfiguration" : {
+      "description" : "The configuration for a resource share.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "ExclusiveAccountAccess" : {
+          "description" : "The resource share restricts access to an account",
+          "type" : "boolean"
+        },
+        "RetainSharingOnAccountLeaveOrganization" : {
+          "description" : "Specifies whether the consumer account retains access to the resource share after leaving the organization.",
+          "type" : "boolean"
+        }
+      }
+    },
+    "PermissionArnTemplateParameters" : {
+      "description" : "Specifies a permission ARN and its template parameters for a resource share.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "PermissionArn" : {
+          "description" : "The Amazon Resource Name (ARN) of the permission.",
+          "type" : "string"
+        },
+        "PermissionTemplateParameters" : {
+          "description" : "The template parameters for the permission.",
+          "insertionOrder" : false,
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PermissionTemplateParameter"
+          }
+        }
+      },
+      "required" : [ "PermissionArn" ]
+    },
     "Tag" : {
       "description" : "A key-value pair to associate with a resource.",
       "additionalProperties" : false,
@@ -55,6 +111,10 @@
       "description" : "The current status of the resource share.",
       "type" : "string",
       "enum" : [ "PENDING", "ACTIVE", "FAILED", "DELETING", "DELETED" ]
+    },
+    "ResourceShareConfiguration" : {
+      "description" : "Specifies the configuration for the resource share",
+      "$ref" : "#/definitions/ResourceShareConfiguration"
     },
     "PermissionArns" : {
       "description" : "Specifies the [Amazon Resource Names (ARNs)](https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html) of the AWS RAM permission to associate with the resource share. If you do not specify an ARN for the permission, AWS RAM automatically attaches the default version of the permission for each resource type. You can associate only one permission with each resource type included in the resource share.",

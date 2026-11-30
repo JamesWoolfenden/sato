@@ -27,6 +27,114 @@
       "minimum" : 0,
       "maximum" : 10
     },
+    "PointValue" : {
+      "description" : "The point value for scoring.",
+      "type" : "integer",
+      "minimum" : 0,
+      "maximum" : 100
+    },
+    "QuestionPointsConfiguration" : {
+      "description" : "Information about the points configuration for a question.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "MaxPointValue" : {
+          "description" : "The maximum point value.",
+          "$ref" : "#/definitions/PointValue"
+        },
+        "MinPointValue" : {
+          "description" : "The minimum point value.",
+          "$ref" : "#/definitions/PointValue"
+        },
+        "IsBonus" : {
+          "description" : "The flag to mark the question as a bonus question.",
+          "type" : "boolean"
+        }
+      }
+    },
+    "QuestionOptionPointsConfiguration" : {
+      "description" : "Information about the points configuration for an answer option.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "PointValue" : {
+          "description" : "The point value assigned to the answer option.",
+          "$ref" : "#/definitions/PointValue"
+        },
+        "IsBonus" : {
+          "description" : "The flag to mark the option as a bonus option.",
+          "type" : "boolean"
+        }
+      },
+      "required" : [ "PointValue" ]
+    },
+    "EvaluationFormScoreThreshold" : {
+      "description" : "Information about a score threshold for a performance category.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "PerformanceCategory" : {
+          "description" : "The performance category name.",
+          "type" : "string",
+          "enum" : [ "NEEDS_IMPROVEMENT", "EXCEEDS_EXPECTATIONS" ]
+        },
+        "MinScorePercentage" : {
+          "description" : "The minimum score percentage for the performance category.",
+          "type" : "number",
+          "minimum" : 0,
+          "maximum" : 100
+        },
+        "MaxScorePercentage" : {
+          "description" : "The maximum score percentage for the performance category.",
+          "type" : "number",
+          "minimum" : 0,
+          "maximum" : 100
+        }
+      },
+      "required" : [ "PerformanceCategory" ]
+    },
+    "EvaluationFormQuestionScoringConfiguration" : {
+      "description" : "Scoring configuration for a question in an evaluation form.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "PointsConfiguration" : {
+          "description" : "The points configuration for point-based scoring.",
+          "$ref" : "#/definitions/QuestionPointsConfiguration"
+        },
+        "IsExcludedFromScoring" : {
+          "description" : "The flag to exclude the question from scoring.",
+          "type" : "boolean"
+        },
+        "ScoreThresholds" : {
+          "description" : "The score thresholds for performance categories.",
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/EvaluationFormScoreThreshold"
+          }
+        }
+      }
+    },
+    "EvaluationFormMetricConfiguration" : {
+      "description" : "Information about the metric configuration for an evaluation form question. Use this to associate a business outcome metric with a question.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "MetricType" : {
+          "description" : "The type of metric. Currently, only ``BUSINESS_OUTCOME`` is supported.",
+          "type" : "string",
+          "enum" : [ "BUSINESS_OUTCOME" ]
+        },
+        "MetricName" : {
+          "description" : "The name of the metric. Valid values are:\n  +  ``SALE_SUCCESS`` – Sale success.\n  +  ``CSAT`` – Customer satisfaction.\n  +  ``CHURN_PROPENSITY`` – Churn propensity.\n  +  ``SELF_SERVICE_SUCCESS`` – Self-service success.\n  +  ``PARTIAL_SELF_SERVICE_SUCCESS`` – Partial self-service success.",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 256,
+          "pattern" : "^[^\\p{C}]*$"
+        }
+      },
+      "required" : [ "MetricType", "MetricName" ]
+    },
     "AutomaticFailConfiguration" : {
       "description" : "Information about automatic fail configuration for an evaluation form.",
       "type" : "object",
@@ -60,7 +168,7 @@
         "FormLanguage" : {
           "description" : "The language for the evaluation form.",
           "type" : "string",
-          "enum" : [ "de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "pt-BR", "ja-JP", "ko-KR", "zh-CN" ]
+          "enum" : [ "de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "pt-BR", "ja-JP", "ko-KR", "zh-CN", "ms-MY", "af-ZA", "sq-AL", "am-ET", "ar-AE", "ar-SA", "hy-AM", "eu-ES", "be-BY", "bs-BA", "bg-BG", "ca-ES", "ckb-IR", "ckb-IQ", "zh-TW", "hr-HR", "cs-CZ", "da-DK", "nl-BE", "nl-NL", "en-AU", "en-IN", "en-IE", "en-NZ", "en-AB", "en-SG", "en-ZA", "en-GB", "en-WL", "fa-IR", "fa-AF", "fi-FI", "fr-BE", "fr-CA", "ga-IE", "gl-ES", "ka-GE", "de-AT", "de-CH", "el-GR", "gu-IN", "ht-HT", "he-IL", "hi-IN", "hu-HU", "is-IS", "id-ID", "jv-ID", "km-KH", "kn-IN", "kk-KZ", "lo-LA", "lv-LV", "lt-LT", "mk-MK", "ml-IN", "mr-IN", "ne-NP", "no-NO", "or-IN", "ps-AF", "pl-PL", "pt-PT", "pa-IN", "ro-RO", "ru-RU", "sr-RS", "si-LK", "sk-SK", "sl-SI", "es-MX", "es-US", "su-ID", "sw-BI", "sw-KE", "sw-RW", "sw-TZ", "sw-UG", "sv-SE", "tl-PH", "ta-IN", "te-IN", "th-TH", "tr-TR", "uk-UA", "uz-UZ", "vi-VN", "zu-ZA", "my-MM", "so-SO", "yue-HK", "et-EE", "hmn", "lg-UG", "cy-GB", "xh-ZA", "bn-BD" ]
         }
       }
     },
@@ -173,6 +281,17 @@
         "Weight" : {
           "description" : "The scoring weight of the section.\n *Minimum*: 0 \n *Maximum*: 100",
           "$ref" : "#/definitions/Weight"
+        },
+        "IsExcludedFromScoring" : {
+          "description" : "The flag to exclude the section from scoring.",
+          "type" : "boolean"
+        },
+        "ScoreThresholds" : {
+          "description" : "The score thresholds for performance categories.",
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/EvaluationFormScoreThreshold"
+          }
         }
       },
       "required" : [ "RefId", "Title" ]
@@ -315,6 +434,10 @@
         "AutomaticFailConfiguration" : {
           "description" : "A configuration for automatic fail.",
           "$ref" : "#/definitions/AutomaticFailConfiguration"
+        },
+        "PointsConfiguration" : {
+          "description" : "The points configuration for point-based scoring.",
+          "$ref" : "#/definitions/QuestionOptionPointsConfiguration"
         }
       },
       "required" : [ "MinValue", "MaxValue" ]
@@ -435,8 +558,7 @@
           "description" : "Automation answer source.",
           "$ref" : "#/definitions/EvaluationFormQuestionAutomationAnswerSource"
         }
-      },
-      "required" : [ "Options" ]
+      }
     },
     "EvaluationFormSingleSelectQuestionOption" : {
       "description" : "Information about the automation configuration in single select questions.",
@@ -464,6 +586,10 @@
         "AutomaticFailConfiguration" : {
           "description" : "Whether automatic fail is configured on a single select question.",
           "$ref" : "#/definitions/AutomaticFailConfiguration"
+        },
+        "PointsConfiguration" : {
+          "description" : "The points configuration for point-based scoring.",
+          "$ref" : "#/definitions/QuestionOptionPointsConfiguration"
         }
       },
       "required" : [ "RefId", "Text" ]
@@ -588,8 +714,7 @@
           "description" : "",
           "$ref" : "#/definitions/EvaluationFormQuestionAutomationAnswerSource"
         }
-      },
-      "required" : [ "Options" ]
+      }
     },
     "EvaluationFormMultiSelectQuestionOption" : {
       "description" : "An option for a multi-select question in an evaluation form.",
@@ -605,6 +730,22 @@
           "type" : "string",
           "minLength" : 1,
           "maxLength" : 128
+        },
+        "Score" : {
+          "description" : "The score assigned to the answer option.",
+          "$ref" : "#/definitions/Score"
+        },
+        "AutomaticFail" : {
+          "description" : "The flag to mark the option as automatic fail. If an automatic fail answer is provided, the overall evaluation gets a score of 0.",
+          "type" : "boolean"
+        },
+        "AutomaticFailConfiguration" : {
+          "description" : "",
+          "$ref" : "#/definitions/AutomaticFailConfiguration"
+        },
+        "PointsConfiguration" : {
+          "description" : "The points configuration for point-based scoring.",
+          "$ref" : "#/definitions/QuestionOptionPointsConfiguration"
         }
       },
       "required" : [ "RefId", "Text" ]
@@ -696,6 +837,14 @@
           "description" : "The scoring weight of the section.\n *Minimum*: 0\n *Maximum*: 100",
           "$ref" : "#/definitions/Weight"
         },
+        "ScoringConfiguration" : {
+          "description" : "The scoring configuration of the question.",
+          "$ref" : "#/definitions/EvaluationFormQuestionScoringConfiguration"
+        },
+        "MetricConfiguration" : {
+          "description" : "The metric configuration for the question. Use this to associate a business outcome metric with the question.",
+          "$ref" : "#/definitions/EvaluationFormMetricConfiguration"
+        },
         "Enablement" : {
           "description" : "A question conditional enablement.",
           "$ref" : "#/definitions/EvaluationFormItemEnablementConfiguration"
@@ -711,12 +860,19 @@
         "Mode" : {
           "description" : "The scoring mode of the evaluation form.\n *Allowed values*: ``QUESTION_ONLY`` | ``SECTION_ONLY``",
           "type" : "string",
-          "enum" : [ "QUESTION_ONLY", "SECTION_ONLY" ]
+          "enum" : [ "QUESTION_ONLY", "SECTION_ONLY", "POINTS_BASED" ]
         },
         "Status" : {
           "description" : "The scoring status of the evaluation form.\n *Allowed values*: ``ENABLED`` | ``DISABLED``",
           "type" : "string",
           "enum" : [ "ENABLED", "DISABLED" ]
+        },
+        "ScoreThresholds" : {
+          "description" : "",
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/EvaluationFormScoreThreshold"
+          }
         }
       },
       "required" : [ "Mode", "Status" ]
@@ -810,6 +966,12 @@
     "ReviewConfiguration" : {
       "description" : "Configuration for evaluation review settings of this evaluation form.",
       "$ref" : "#/definitions/EvaluationReviewConfiguration"
+    },
+    "AIVersion" : {
+      "description" : "The AI version to use for the evaluation form. This specifies which AI model version is used for automated evaluations.",
+      "type" : "string",
+      "minLength" : 1,
+      "maxLength" : 256
     },
     "Tags" : {
       "description" : "The tags used to organize, track, or control access for this resource. For example, { \"tags\": {\"key1\":\"value1\", \"key2\":\"value2\"} }.",

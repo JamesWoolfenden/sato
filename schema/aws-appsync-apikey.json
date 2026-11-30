@@ -4,26 +4,62 @@
   "additionalProperties" : false,
   "properties" : {
     "ApiKey" : {
-      "type" : "string"
+      "type" : "string",
+      "description" : "The API key."
     },
     "Description" : {
-      "type" : "string"
+      "type" : "string",
+      "description" : "Unique description of your API key."
     },
     "ApiKeyId" : {
-      "type" : "string"
+      "type" : "string",
+      "description" : "The API key ID."
     },
     "Expires" : {
-      "type" : "number"
+      "type" : "number",
+      "description" : "The time after which the API key expires. The date is represented as seconds since the epoch, rounded down to the nearest hour."
     },
     "Arn" : {
-      "type" : "string"
+      "type" : "string",
+      "description" : "The Amazon Resource Name (ARN) of the API key."
     },
     "ApiId" : {
-      "type" : "string"
+      "type" : "string",
+      "description" : "Unique AWS AppSync GraphQL API ID for this API key."
     }
   },
   "required" : [ "ApiId" ],
   "createOnlyProperties" : [ "/properties/ApiId" ],
-  "primaryIdentifier" : [ "/properties/ApiKeyId" ],
-  "readOnlyProperties" : [ "/properties/ApiKeyId", "/properties/ApiKey", "/properties/Arn" ]
+  "primaryIdentifier" : [ "/properties/ApiId", "/properties/ApiKeyId" ],
+  "readOnlyProperties" : [ "/properties/ApiKey", "/properties/ApiKeyId", "/properties/Arn" ],
+  "additionalIdentifiers" : [ [ "/properties/Arn" ] ],
+  "tagging" : {
+    "taggable" : false
+  },
+  "handlers" : {
+    "create" : {
+      "permissions" : [ "appsync:CreateApiKey" ]
+    },
+    "read" : {
+      "permissions" : [ "appsync:ListApiKeys" ]
+    },
+    "update" : {
+      "permissions" : [ "appsync:UpdateApiKey" ]
+    },
+    "delete" : {
+      "permissions" : [ "appsync:DeleteApiKey" ]
+    },
+    "list" : {
+      "permissions" : [ "appsync:ListApiKeys" ],
+      "handlerSchema" : {
+        "properties" : {
+          "ApiId" : {
+            "type" : "string",
+            "description" : "Unique AWS AppSync GraphQL API ID for this API key."
+          }
+        },
+        "required" : [ "ApiId" ]
+      }
+    }
+  }
 }

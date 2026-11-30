@@ -102,6 +102,12 @@
             "$ref" : "#/definitions/TextTransformation"
           }
         },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
+          }
+        },
         "PositionalConstraint" : {
           "$ref" : "#/definitions/PositionalConstraint"
         }
@@ -542,7 +548,7 @@
         "Namespace" : {
           "description" : "The namespace to use for aggregation.",
           "type" : "string",
-          "pattern" : "^[0-9A-Za-z_:-]{1,1024}$"
+          "pattern" : "^[0-9A-Za-z_:.-]{1,1024}$"
         }
       },
       "required" : [ "Namespace" ],
@@ -647,6 +653,12 @@
           "type" : "array",
           "items" : {
             "$ref" : "#/definitions/TextTransformation"
+          }
+        },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
           }
         }
       },
@@ -757,6 +769,9 @@
         },
         "Challenge" : {
           "$ref" : "#/definitions/ChallengeAction"
+        },
+        "Monetize" : {
+          "$ref" : "#/definitions/MonetizeAction"
         }
       },
       "additionalProperties" : false
@@ -1000,6 +1015,12 @@
           "items" : {
             "$ref" : "#/definitions/TextTransformation"
           }
+        },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
+          }
         }
       },
       "required" : [ "FieldToMatch", "ComparisonOperator", "Size", "TextTransformations" ],
@@ -1016,6 +1037,12 @@
           "type" : "array",
           "items" : {
             "$ref" : "#/definitions/TextTransformation"
+          }
+        },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
           }
         },
         "SensitivityLevel" : {
@@ -1118,7 +1145,31 @@
     "TextTransformationType" : {
       "description" : "Type of text transformation.",
       "type" : "string",
-      "enum" : [ "NONE", "COMPRESS_WHITE_SPACE", "HTML_ENTITY_DECODE", "LOWERCASE", "CMD_LINE", "URL_DECODE", "BASE64_DECODE", "HEX_DECODE", "MD5", "REPLACE_COMMENTS", "ESCAPE_SEQ_DECODE", "SQL_HEX_DECODE", "CSS_DECODE", "JS_DECODE", "NORMALIZE_PATH", "NORMALIZE_PATH_WIN", "REMOVE_NULLS", "REPLACE_NULLS", "BASE64_DECODE_EXT", "URL_DECODE_UNI", "UTF8_TO_UNICODE" ]
+      "enum" : [ "NONE", "COMPRESS_WHITE_SPACE", "HTML_ENTITY_DECODE", "LOWERCASE", "CMD_LINE", "URL_DECODE", "BASE64_DECODE", "HEX_DECODE", "MD5", "REPLACE_COMMENTS", "ESCAPE_SEQ_DECODE", "SQL_HEX_DECODE", "CSS_DECODE", "JS_DECODE", "NORMALIZE_PATH", "NORMALIZE_PATH_WIN", "REMOVE_NULLS", "REPLACE_NULLS", "BASE64_DECODE_EXT", "URL_DECODE_UNI", "UTF8_TO_UNICODE", "REMOVE_WHITESPACE", "TRIM", "TRIM_LEFT", "TRIM_RIGHT", "REMOVE_COMMENTS_CHAR", "UPPERCASE", "CMD_LINE_WIN", "CMD_LINE_UNIX", "JS_DECODE_EXT", "SHA256" ]
+    },
+    "PreParseTextTransformation" : {
+      "description" : "Text Transformation applied before parsing the query string.",
+      "type" : "object",
+      "properties" : {
+        "Priority" : {
+          "$ref" : "#/definitions/PreParseTextTransformationPriority"
+        },
+        "Type" : {
+          "$ref" : "#/definitions/PreParseTextTransformationType"
+        }
+      },
+      "required" : [ "Priority", "Type" ],
+      "additionalProperties" : false
+    },
+    "PreParseTextTransformationPriority" : {
+      "description" : "Priority of PreParseTextTransformation being applied.",
+      "type" : "integer",
+      "minimum" : 0
+    },
+    "PreParseTextTransformationType" : {
+      "description" : "Type of pre-parse text transformation.",
+      "type" : "string",
+      "enum" : [ "NONE", "URL_DECODE", "URL_DECODE_UNI", "COMBINE_DUPLICATE_QUERY_ARGS_BY_COMMA", "REPLACE_SEMICOLONS_WITH_AMPERSANDS" ]
     },
     "UriPath" : {
       "type" : "object"
@@ -1220,6 +1271,12 @@
           "items" : {
             "$ref" : "#/definitions/TextTransformation"
           }
+        },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
+          }
         }
       },
       "required" : [ "FieldToMatch", "TextTransformations" ],
@@ -1228,7 +1285,7 @@
     "LabelName" : {
       "description" : "Name of the Label.",
       "type" : "string",
-      "pattern" : "^[0-9A-Za-z_:-]{1,1024}$"
+      "pattern" : "^[0-9A-Za-z_:.-]{1,1024}$"
     },
     "Label" : {
       "type" : "object",
@@ -1242,7 +1299,7 @@
     },
     "LabelMatchKey" : {
       "type" : "string",
-      "pattern" : "^[0-9A-Za-z_:-]{1,1024}$"
+      "pattern" : "^[0-9A-Za-z_:.-]{1,1024}$"
     },
     "LabelMatchScope" : {
       "type" : "string",
@@ -1276,6 +1333,12 @@
           "type" : "array",
           "items" : {
             "$ref" : "#/definitions/TextTransformation"
+          }
+        },
+        "PreParseTextTransformations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/PreParseTextTransformation"
           }
         }
       },
@@ -1708,15 +1771,35 @@
       "properties" : {
         "RequestBody" : {
           "$ref" : "#/definitions/RequestBody"
+        },
+        "ChallengeJavascriptSdkInjection" : {
+          "$ref" : "#/definitions/ChallengeJavascriptSdkInjection"
         }
       },
+      "minProperties" : 1,
+      "additionalProperties" : false
+    },
+    "ChallengeJavascriptSdkInjection" : {
+      "type" : "object",
+      "description" : "Map of AssociatedResourceType and ChallengeJavascriptSdkInjectionConfig",
+      "patternProperties" : {
+        "^(CLOUDFRONT)$" : {
+          "$ref" : "#/definitions/ChallengeJavascriptSdkInjectionConfig"
+        }
+      },
+      "minProperties" : 1,
+      "additionalProperties" : false
+    },
+    "ChallengeJavascriptSdkInjectionConfig" : {
+      "description" : "Configures the challenge JavaScript SDK injection for the associated resource.",
+      "type" : "object",
       "additionalProperties" : false
     },
     "RequestBody" : {
       "type" : "object",
       "description" : "Map of AssociatedResourceType and RequestBodyAssociatedResourceTypeConfig",
       "patternProperties" : {
-        "^(CLOUDFRONT|API_GATEWAY|COGNITO_USER_POOL|APP_RUNNER_SERVICE|VERIFIED_ACCESS_INSTANCE)$" : {
+        "^(CLOUDFRONT|API_GATEWAY|COGNITO_USER_POOL|APP_RUNNER_SERVICE|VERIFIED_ACCESS_INSTANCE|AGENTCORE_GATEWAY|APPLICATION_LOAD_BALANCER)$" : {
           "$ref" : "#/definitions/RequestBodyAssociatedResourceTypeConfig"
         }
       },
@@ -1735,7 +1818,7 @@
     },
     "SizeInspectionLimit" : {
       "type" : "string",
-      "enum" : [ "KB_16", "KB_32", "KB_48", "KB_64" ]
+      "enum" : [ "KB_8", "KB_16", "KB_32", "KB_48", "KB_64" ]
     },
     "PhoneNumberField" : {
       "$ref" : "#/definitions/FieldIdentifier"
@@ -1928,6 +2011,235 @@
       },
       "required" : [ "ALBLowReputationMode" ],
       "additionalProperties" : false
+    },
+    "AnalyticsConfig" : {
+      "description" : "Configures whether AWS WAF may store request logs for this web ACL outside its origin Region for analytics. Omit to use the default for the scope.",
+      "type" : "object",
+      "properties" : {
+        "Mode" : {
+          "$ref" : "#/definitions/AnalyticsMode"
+        }
+      },
+      "required" : [ "Mode" ],
+      "additionalProperties" : false
+    },
+    "AnalyticsMode" : {
+      "description" : "CROSS_REGION allows cross-Region storage; DISABLED prevents it.",
+      "type" : "string",
+      "enum" : [ "CROSS_REGION", "DISABLED" ]
+    },
+    "MonetizationConfig" : {
+      "description" : "Configures monetization for the web ACL or rule group.",
+      "type" : "object",
+      "properties" : {
+        "CryptoConfig" : {
+          "$ref" : "#/definitions/CryptoConfig"
+        },
+        "ConnectedAccountConfigs" : {
+          "$ref" : "#/definitions/ConnectedAccountConfigs"
+        },
+        "CurrencyMode" : {
+          "$ref" : "#/definitions/CurrencyMode"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "ConnectedAccountConfigs" : {
+      "description" : "List of connected account configurations. A connected account delegates deposit-address provisioning to the payments provider instead of specifying a wallet directly.",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/ConnectedAccountConfig"
+      },
+      "insertionOrder" : false,
+      "minItems" : 1,
+      "maxItems" : 1
+    },
+    "ConnectedAccountConfig" : {
+      "description" : "Configuration for a single connected account and the chains it accepts payment on.",
+      "type" : "object",
+      "properties" : {
+        "ConnectedAccountArn" : {
+          "$ref" : "#/definitions/ConnectedAccountArn"
+        },
+        "PaymentNetworks" : {
+          "$ref" : "#/definitions/ConnectedAccountChainConfigs"
+        }
+      },
+      "required" : [ "ConnectedAccountArn", "PaymentNetworks" ],
+      "additionalProperties" : false
+    },
+    "ConnectedAccountArn" : {
+      "description" : "The ARN of the connected account that provisions deposit addresses for this configuration.",
+      "type" : "string",
+      "pattern" : "^arn:aws(-[a-z]+)*:payments::[0-9]{12}:connectedaccount/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}-[A-Za-z0-9]{6}$",
+      "minLength" : 56,
+      "maxLength" : 140
+    },
+    "ConnectedAccountChainConfigs" : {
+      "description" : "List of per-chain configurations for a connected account.",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/ConnectedAccountChainConfig"
+      },
+      "insertionOrder" : false,
+      "minItems" : 1,
+      "maxItems" : 2
+    },
+    "ConnectedAccountChainConfig" : {
+      "description" : "Per-chain price configuration for a connected account. The deposit address is provisioned by the payments provider and is not specified here.",
+      "type" : "object",
+      "properties" : {
+        "Chain" : {
+          "$ref" : "#/definitions/ConnectedAccountChain"
+        },
+        "Prices" : {
+          "$ref" : "#/definitions/ConnectedAccountPrices"
+        }
+      },
+      "required" : [ "Chain", "Prices" ],
+      "additionalProperties" : false
+    },
+    "ConnectedAccountChain" : {
+      "description" : "The blockchain chain to use with a connected account. Connected accounts are mainnet only.",
+      "type" : "string",
+      "enum" : [ "BASE", "SOLANA" ]
+    },
+    "ConnectedAccountPrices" : {
+      "description" : "List of connected-account price configurations. A single price is supported.",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/ConnectedAccountPrice"
+      },
+      "insertionOrder" : false,
+      "minItems" : 1,
+      "maxItems" : 1
+    },
+    "ConnectedAccountPrice" : {
+      "description" : "A connected-account price configuration. The payment provider rejects amounts below $0.01 and does not support sub-cent amounts.",
+      "type" : "object",
+      "properties" : {
+        "Amount" : {
+          "$ref" : "#/definitions/ConnectedAccountPriceAmount"
+        },
+        "Currency" : {
+          "$ref" : "#/definitions/CryptoCurrency"
+        }
+      },
+      "required" : [ "Amount", "Currency" ],
+      "additionalProperties" : false
+    },
+    "ConnectedAccountPriceAmount" : {
+      "description" : "The price amount for a connected account. Whole cents only, from 0.01 up to the payment provider's maximum of 999999.99.",
+      "type" : "string",
+      "pattern" : "^([1-9][0-9]{0,5}(\\.[0-9]{1,2})?|0\\.(0[1-9]|[1-9][0-9]?))$",
+      "minLength" : 1,
+      "maxLength" : 9
+    },
+    "CurrencyMode" : {
+      "description" : "The currency mode for monetization. Use REAL for production payments and TEST for testing with testnet currencies.",
+      "type" : "string",
+      "enum" : [ "REAL", "TEST" ]
+    },
+    "CryptoConfig" : {
+      "description" : "Configures cryptocurrency payment settings.",
+      "type" : "object",
+      "properties" : {
+        "PaymentNetworks" : {
+          "$ref" : "#/definitions/PaymentNetworks"
+        }
+      },
+      "required" : [ "PaymentNetworks" ],
+      "additionalProperties" : false
+    },
+    "PaymentNetworks" : {
+      "description" : "List of payment network configurations.",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/PaymentNetwork"
+      },
+      "minItems" : 1,
+      "maxItems" : 2
+    },
+    "PaymentNetwork" : {
+      "description" : "Configuration for a single payment network.",
+      "type" : "object",
+      "properties" : {
+        "Chain" : {
+          "$ref" : "#/definitions/BlockchainChain"
+        },
+        "WalletAddress" : {
+          "$ref" : "#/definitions/WalletAddress"
+        },
+        "Prices" : {
+          "$ref" : "#/definitions/Prices"
+        }
+      },
+      "required" : [ "Chain", "WalletAddress", "Prices" ],
+      "additionalProperties" : false
+    },
+    "BlockchainChain" : {
+      "description" : "The blockchain chain to use.",
+      "type" : "string",
+      "enum" : [ "BASE", "SOLANA", "BASE_SEPOLIA", "SOLANA_DEVNET" ]
+    },
+    "WalletAddress" : {
+      "description" : "The wallet address for receiving payments.",
+      "type" : "string",
+      "pattern" : ".*\\S.*",
+      "minLength" : 26,
+      "maxLength" : 44
+    },
+    "Prices" : {
+      "description" : "List of price configurations.",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/Price"
+      },
+      "minItems" : 1,
+      "maxItems" : 1
+    },
+    "Price" : {
+      "description" : "A price configuration.",
+      "type" : "object",
+      "properties" : {
+        "Amount" : {
+          "$ref" : "#/definitions/PriceAmount"
+        },
+        "Currency" : {
+          "$ref" : "#/definitions/CryptoCurrency"
+        }
+      },
+      "required" : [ "Amount", "Currency" ],
+      "additionalProperties" : false
+    },
+    "PriceAmount" : {
+      "description" : "The price amount.",
+      "type" : "string",
+      "pattern" : "^([1-9][0-9]*(\\.[0-9]{1,3})?|0\\.([1-9][0-9]{0,2}|0[1-9][0-9]?|00[1-9]))$",
+      "minLength" : 1,
+      "maxLength" : 13
+    },
+    "CryptoCurrency" : {
+      "description" : "The cryptocurrency to use for payment.",
+      "type" : "string",
+      "enum" : [ "USDC" ]
+    },
+    "MonetizeAction" : {
+      "description" : "Monetize action for rules.",
+      "type" : "object",
+      "properties" : {
+        "PriceMultiplier" : {
+          "$ref" : "#/definitions/PriceMultiplier"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "PriceMultiplier" : {
+      "description" : "The price multiplier for the monetize action.",
+      "type" : "string",
+      "pattern" : "^([1-9][0-9]?|100)$",
+      "minLength" : 1,
+      "maxLength" : 3
     }
   },
   "properties" : {
@@ -1998,6 +2310,12 @@
     },
     "OnSourceDDoSProtectionConfig" : {
       "$ref" : "#/definitions/OnSourceDDoSProtectionConfig"
+    },
+    "MonetizationConfig" : {
+      "$ref" : "#/definitions/MonetizationConfig"
+    },
+    "AnalyticsConfig" : {
+      "$ref" : "#/definitions/AnalyticsConfig"
     }
   },
   "required" : [ "DefaultAction", "Scope", "VisibilityConfig" ],
@@ -2015,7 +2333,7 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "wafv2:CreateWebACL", "wafv2:GetWebACL", "wafv2:ListTagsForResource", "wafv2:TagResource", "wafv2:UntagResource" ]
+      "permissions" : [ "wafv2:CreateWebACL", "wafv2:GetWebACL", "wafv2:ListTagsForResource", "wafv2:TagResource", "wafv2:UntagResource", "payments:GetConnectedAccount" ]
     },
     "delete" : {
       "permissions" : [ "wafv2:DeleteWebACL", "wafv2:GetWebACL" ]
@@ -2024,7 +2342,7 @@
       "permissions" : [ "wafv2:GetWebACL", "wafv2:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "wafv2:UpdateWebACL", "wafv2:GetWebACL", "wafv2:ListTagsForResource", "wafv2:TagResource", "wafv2:UntagResource" ]
+      "permissions" : [ "wafv2:UpdateWebACL", "wafv2:GetWebACL", "wafv2:ListTagsForResource", "wafv2:TagResource", "wafv2:UntagResource", "payments:GetConnectedAccount" ]
     },
     "list" : {
       "permissions" : [ "wafv2:listWebACLs" ],

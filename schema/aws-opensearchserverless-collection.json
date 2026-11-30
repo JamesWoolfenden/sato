@@ -4,9 +4,10 @@
   "tagging" : {
     "taggable" : true,
     "tagOnCreate" : true,
-    "tagUpdatable" : false,
+    "tagUpdatable" : true,
     "cloudFormationSystemTags" : true,
-    "tagProperty" : "/properties/Tags"
+    "tagProperty" : "/properties/Tags",
+    "permissions" : [ "aoss:TagResource", "aoss:UntagResource", "aoss:ListTagsForResource" ]
   },
   "definitions" : {
     "Tag" : {
@@ -37,6 +38,11 @@
     "StandbyReplicas" : {
       "type" : "string",
       "description" : "The possible standby replicas for the collection",
+      "enum" : [ "ENABLED", "DISABLED" ]
+    },
+    "DeletionProtection" : {
+      "type" : "string",
+      "description" : "The deletion protection state of the collection",
       "enum" : [ "ENABLED", "DISABLED" ]
     },
     "ServerlessVectorAcceleration" : {
@@ -109,7 +115,7 @@
       "maxItems" : 50,
       "minItems" : 0,
       "insertionOrder" : false,
-      "description" : "List of tags to be added to the resource"
+      "description" : "List of tags to associate with the collection. Tag changes are applied in place without replacing the collection. Reading, adding, changing or removing tags requires the aoss:ListTagsForResource, aoss:TagResource and aoss:UntagResource permissions."
     },
     "Arn" : {
       "description" : "The Amazon Resource Name (ARN) of the collection.",
@@ -128,6 +134,9 @@
     },
     "StandbyReplicas" : {
       "$ref" : "#/definitions/StandbyReplicas"
+    },
+    "DeletionProtection" : {
+      "$ref" : "#/definitions/DeletionProtection"
     },
     "CollectionGroupName" : {
       "type" : "string",
@@ -149,13 +158,13 @@
   },
   "required" : [ "Name" ],
   "readOnlyProperties" : [ "/properties/Id", "/properties/Arn", "/properties/CollectionEndpoint", "/properties/DashboardEndpoint", "/properties/FipsEndpoints", "/properties/KmsKeyArn" ],
-  "writeOnlyProperties" : [ "/properties/Tags", "/properties/EncryptionConfig" ],
-  "createOnlyProperties" : [ "/properties/Name", "/properties/Tags", "/properties/Type", "/properties/StandbyReplicas", "/properties/CollectionGroupName", "/properties/EncryptionConfig", "/properties/VectorOptions", "/properties/VectorOptions/ServerlessVectorAcceleration" ],
+  "writeOnlyProperties" : [ "/properties/EncryptionConfig" ],
+  "createOnlyProperties" : [ "/properties/Name", "/properties/Type", "/properties/StandbyReplicas", "/properties/CollectionGroupName", "/properties/EncryptionConfig" ],
   "primaryIdentifier" : [ "/properties/Id" ],
   "additionalIdentifiers" : [ [ "/properties/Name" ], [ "/properties/Arn" ] ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "aoss:CreateCollection", "aoss:BatchGetCollection", "aoss:AddCollectionToCollectionGroup", "iam:CreateServiceLinkedRole", "kms:CreateGrant", "kms:DescribeKey" ]
+      "permissions" : [ "aoss:CreateCollection", "aoss:BatchGetCollection", "aoss:AddCollectionToCollectionGroup", "aoss:TagResource", "aoss:ListTagsForResource", "iam:CreateServiceLinkedRole", "kms:CreateGrant", "kms:DescribeKey" ]
     },
     "delete" : {
       "permissions" : [ "aoss:DeleteCollection", "aoss:BatchGetCollection" ]
@@ -164,10 +173,10 @@
       "permissions" : [ "aoss:ListCollections" ]
     },
     "read" : {
-      "permissions" : [ "aoss:BatchGetCollection" ]
+      "permissions" : [ "aoss:BatchGetCollection", "aoss:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "aoss:UpdateCollection", "aoss:BatchGetCollection" ]
+      "permissions" : [ "aoss:UpdateCollection", "aoss:BatchGetCollection", "aoss:TagResource", "aoss:UntagResource", "aoss:ListTagsForResource" ]
     }
   },
   "additionalProperties" : false

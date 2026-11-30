@@ -26,6 +26,17 @@
       },
       "additionalProperties" : false
     },
+    "SlaTargetFieldValue" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "StringValue" : {
+          "type" : "string",
+          "description" : ""
+        }
+      },
+      "additionalProperties" : false
+    },
     "Field" : {
       "description" : "",
       "type" : "object",
@@ -66,8 +77,9 @@
       "properties" : {
         "UserTags" : {
           "description" : "The tags used to organize, track, or control access for this resource. For example, { \"tags\": {\"key1\":\"value1\", \"key2\":\"value2\"} }. CON users with the specified tags will be notified.",
+          "type" : "object",
           "patternProperties" : {
-            "^(?=.{1,128}$).+$" : {
+            "^.{1,128}$" : {
               "type" : "string"
             }
           },
@@ -78,6 +90,33 @@
           "type" : "array",
           "minItems" : 1,
           "maxItems" : 5,
+          "uniqueItems" : true,
+          "insertionOrder" : false,
+          "items" : {
+            "$ref" : "#/definitions/UserArn"
+          }
+        }
+      },
+      "additionalProperties" : false
+    },
+    "InAppNotificationRecipientType" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "UserTags" : {
+          "description" : "The collection of recipients who are identified by user tags",
+          "patternProperties" : {
+            "^.{1,128}$" : {
+              "type" : "string"
+            }
+          },
+          "additionalProperties" : false
+        },
+        "UserArns" : {
+          "description" : "The list of recipients by user arns.",
+          "type" : "array",
+          "minItems" : 1,
+          "maxItems" : 100,
           "uniqueItems" : true,
           "insertionOrder" : false,
           "items" : {
@@ -128,8 +167,9 @@
         },
         "References" : {
           "description" : "Information about the reference when the ``referenceType`` is ``URL``. Otherwise, null. ``URL`` is the only accepted type. (Supports variable injection in the ``Value`` field.)",
+          "type" : "object",
           "patternProperties" : {
-            "^(?=.{1,4096}$).+$" : {
+            "^.+$" : {
               "$ref" : "#/definitions/Reference"
             }
           },
@@ -198,9 +238,81 @@
         "Recipient" : {
           "$ref" : "#/definitions/NotificationRecipientType",
           "description" : "Notification recipient."
+        },
+        "Exclusion" : {
+          "$ref" : "#/definitions/NotificationRecipientType",
+          "description" : ""
         }
       },
       "required" : [ "DeliveryMethod", "Content", "Recipient", "ContentType" ],
+      "additionalProperties" : false
+    },
+    "LocalizedString" : {
+      "description" : "Localized notification content.",
+      "type" : "string",
+      "minLength" : 0,
+      "maxLength" : 3000
+    },
+    "NotificationContent" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "EnUS" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "DeDE" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "EsES" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "FrFR" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "IdID" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "ItIT" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "JaJP" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "KoKR" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "PtBR" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "ZhCN" : {
+          "$ref" : "#/definitions/LocalizedString"
+        },
+        "ZhTW" : {
+          "$ref" : "#/definitions/LocalizedString"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "SendInAppNotificationAction" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "Content" : {
+          "$ref" : "#/definitions/NotificationContent"
+        },
+        "Recipient" : {
+          "$ref" : "#/definitions/InAppNotificationRecipientType"
+        },
+        "Exclusion" : {
+          "$ref" : "#/definitions/InAppNotificationRecipientType"
+        },
+        "Priority" : {
+          "description" : "The priority of the notification.",
+          "type" : "string",
+          "enum" : [ "HIGH", "LOW" ]
+        }
+      },
+      "required" : [ "Content", "Recipient" ],
       "additionalProperties" : false
     },
     "CreateCaseAction" : {
@@ -266,7 +378,7 @@
         "EventSourceName" : {
           "description" : "The name of the event source.",
           "type" : "string",
-          "enum" : [ "OnContactEvaluationSubmit", "OnPostCallAnalysisAvailable", "OnRealTimeCallAnalysisAvailable", "OnRealTimeChatAnalysisAvailable", "OnPostChatAnalysisAvailable", "OnZendeskTicketCreate", "OnZendeskTicketStatusUpdate", "OnSalesforceCaseCreate", "OnMetricDataUpdate", "OnCaseCreate", "OnCaseUpdate" ]
+          "enum" : [ "OnEmailAnalysisAvailable", "OnContactEvaluationSubmit", "OnPostCallAnalysisAvailable", "OnRealTimeCallAnalysisAvailable", "OnRealTimeChatAnalysisAvailable", "OnPostChatAnalysisAvailable", "OnZendeskTicketCreate", "OnZendeskTicketStatusUpdate", "OnSalesforceCaseCreate", "OnMetricDataUpdate", "OnCaseCreate", "OnCaseUpdate", "OnSlaBreach", "OnSchedulePublish", "OnScheduleUpdate", "OnScheduleTimeOffRequestActivity" ]
         },
         "IntegrationAssociationArn" : {
           "description" : "The Amazon Resource Name (ARN) of the integration association. ``IntegrationAssociationArn`` is required if ``TriggerEventSource`` is one of the following values: ``OnZendeskTicketCreate`` | ``OnZendeskTicketStatusUpdate`` | ``OnSalesforceCaseCreate``",
@@ -295,6 +407,17 @@
       "uniqueItems" : true,
       "items" : {
         "$ref" : "#/definitions/SendNotificationAction"
+      },
+      "minItems" : 1,
+      "maxItems" : 1
+    },
+    "SendInAppNotificationActions" : {
+      "description" : "This action will send an in-app notification when a rule is triggered.",
+      "type" : "array",
+      "insertionOrder" : false,
+      "uniqueItems" : true,
+      "items" : {
+        "$ref" : "#/definitions/SendInAppNotificationAction"
       },
       "minItems" : 1,
       "maxItems" : 1
@@ -363,6 +486,10 @@
           "$ref" : "#/definitions/SendNotificationActions",
           "description" : "Information about the send notification action."
         },
+        "SendInAppNotificationActions" : {
+          "$ref" : "#/definitions/SendInAppNotificationActions",
+          "description" : ""
+        },
         "CreateCaseActions" : {
           "$ref" : "#/definitions/CreateCaseActions",
           "description" : ""
@@ -378,6 +505,10 @@
         "SubmitAutoEvaluationActions" : {
           "$ref" : "#/definitions/SubmitAutoEvaluationActions",
           "description" : ""
+        },
+        "AssignSlaActions" : {
+          "$ref" : "#/definitions/AssignSlaActions",
+          "description" : ""
         }
       },
       "additionalProperties" : false
@@ -390,7 +521,7 @@
         "Key" : {
           "type" : "string",
           "description" : "The key name of the tag. You can specify a value that is 1 to 128 Unicode characters in length and cannot be prefixed with aws:. You can use any of the following characters: the set of Unicode letters, digits, whitespace, _, ., /, =, +, and -",
-          "pattern" : "^(?!aws:)[a-zA-Z+-=._:/]+$",
+          "pattern" : "^[a-zA-Z+-=._:/]+$",
           "minLength" : 1,
           "maxLength" : 128
         },
@@ -401,6 +532,115 @@
         }
       },
       "required" : [ "Key", "Value" ]
+    },
+    "AssignSlaAction" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "SlaAssignmentType" : {
+          "description" : "",
+          "type" : "string",
+          "enum" : [ "CASES" ]
+        },
+        "CaseSlaConfiguration" : {
+          "description" : "",
+          "type" : "object",
+          "properties" : {
+            "Type" : {
+              "description" : "The type of SLA.",
+              "type" : "string",
+              "enum" : [ "CaseField" ]
+            },
+            "Name" : {
+              "description" : "The name of the SLA.",
+              "type" : "string",
+              "minLength" : 1,
+              "maxLength" : 500
+            },
+            "FieldId" : {
+              "description" : "The field Id for the SLA.",
+              "type" : "string",
+              "minLength" : 1,
+              "maxLength" : 500
+            },
+            "TargetFieldValues" : {
+              "description" : "The target field values for the SLA.",
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/SlaTargetFieldValue"
+              },
+              "maxItems" : 1
+            },
+            "TargetSlaMinutes" : {
+              "description" : "The target SLA time in minutes.",
+              "type" : "number",
+              "minimum" : 1,
+              "maximum" : 1051200
+            }
+          },
+          "required" : [ "Type", "Name", "TargetSlaMinutes" ],
+          "additionalProperties" : false
+        }
+      },
+      "required" : [ "SlaAssignmentType", "CaseSlaConfiguration" ],
+      "additionalProperties" : false
+    },
+    "AssignSlaActions" : {
+      "description" : "This action will assign an SLA when a rule is triggered.",
+      "type" : "array",
+      "insertionOrder" : false,
+      "uniqueItems" : true,
+      "items" : {
+        "$ref" : "#/definitions/AssignSlaAction"
+      },
+      "minItems" : 1,
+      "maxItems" : 1
+    },
+    "PreEvaluationFilter" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "ResourceType" : {
+          "description" : "The type of resource the filter applies to.",
+          "type" : "string",
+          "enum" : [ "CONTACT", "CONTACT_EVALUATION" ]
+        },
+        "FilterType" : {
+          "description" : "The type of the filter.",
+          "type" : "string",
+          "enum" : [ "TAG" ]
+        },
+        "FilterKey" : {
+          "description" : "The key of the filter.",
+          "type" : "string"
+        },
+        "FilterValue" : {
+          "description" : "The value of the filter.",
+          "type" : "string"
+        },
+        "Operator" : {
+          "description" : "The comparison operator for the filter.",
+          "type" : "string",
+          "enum" : [ "EQUALS" ]
+        }
+      },
+      "required" : [ "ResourceType", "FilterType", "FilterKey", "FilterValue", "Operator" ],
+      "additionalProperties" : false
+    },
+    "PreEvaluationFilters" : {
+      "description" : "",
+      "type" : "object",
+      "properties" : {
+        "AndConditions" : {
+          "description" : "A list of filter conditions that are combined with AND logic.",
+          "type" : "array",
+          "insertionOrder" : true,
+          "items" : {
+            "$ref" : "#/definitions/PreEvaluationFilter"
+          }
+        }
+      },
+      "additionalProperties" : false
     }
   },
   "properties" : {
@@ -445,6 +685,20 @@
       "items" : {
         "$ref" : "#/definitions/Tag"
       }
+    },
+    "PreEvaluationFilters" : {
+      "description" : "",
+      "$ref" : "#/definitions/PreEvaluationFilters"
+    },
+    "RuleCapabilityTiers" : {
+      "description" : "",
+      "type" : "array",
+      "insertionOrder" : false,
+      "uniqueItems" : true,
+      "items" : {
+        "type" : "string",
+        "enum" : [ "GenerativeAI" ]
+      }
     }
   },
   "required" : [ "Name", "InstanceArn", "TriggerEventSource", "Function", "Actions", "PublishStatus" ],
@@ -458,7 +712,7 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "connect:CreateRule", "cases:GetTemplate", "cases:ListFields", "cases:ListFieldOptions" ]
+      "permissions" : [ "connect:CreateRule", "cases:GetTemplate", "cases:ListFields", "cases:ListFieldOptions", "connect:TagResource", "connect:DeleteRule" ]
     },
     "read" : {
       "permissions" : [ "connect:DescribeRule" ]
@@ -468,11 +722,22 @@
     },
     "update" : {
       "permissions" : [ "connect:UpdateRule", "cases:GetTemplate", "cases:ListFields", "cases:ListFieldOptions", "connect:TagResource", "connect:UntagResource" ]
+    },
+    "list" : {
+      "handlerSchema" : {
+        "properties" : {
+          "InstanceArn" : {
+            "$ref" : "resource-schema.json#/properties/InstanceArn"
+          }
+        },
+        "required" : [ "InstanceArn" ]
+      },
+      "permissions" : [ "connect:ListRules" ]
     }
   },
   "additionalProperties" : false,
   "primaryIdentifier" : [ "/properties/RuleArn" ],
-  "readOnlyProperties" : [ "/properties/RuleArn" ],
+  "readOnlyProperties" : [ "/properties/RuleArn", "/properties/RuleCapabilityTiers" ],
   "createOnlyProperties" : [ "/properties/TriggerEventSource", "/properties/InstanceArn" ],
   "replacementStrategy" : "delete_then_create"
 }

@@ -6,7 +6,7 @@
     "taggable" : true,
     "tagOnCreate" : true,
     "tagUpdatable" : true,
-    "cloudFormationSystemTags" : false,
+    "cloudFormationSystemTags" : true,
     "tagProperty" : "/properties/UserPoolTags",
     "permissions" : [ "cognito-idp:ListTagsForResource", "cognito-idp:UntagResource", "cognito-idp:TagResource" ]
   },
@@ -259,8 +259,39 @@
         },
         "SnsRegion" : {
           "type" : "string"
+        },
+        "EumsSms" : {
+          "$ref" : "#/definitions/EumsSmsConfiguration"
         }
       },
+      "additionalProperties" : false
+    },
+    "EumsSmsConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "CallerArn" : {
+          "type" : "string"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "OriginationIdentity" : {
+          "type" : "string"
+        },
+        "ConfigurationSetName" : {
+          "type" : "string"
+        },
+        "InEntityId" : {
+          "type" : "string"
+        },
+        "InTemplateId" : {
+          "type" : "string"
+        },
+        "Region" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "CallerArn" ],
       "additionalProperties" : false
     },
     "StringAttributeConstraints" : {
@@ -380,6 +411,70 @@
         }
       },
       "additionalProperties" : false
+    },
+    "EncryptionKeyType" : {
+      "type" : "string",
+      "enum" : [ "AWS_OWNED_KEY", "CUSTOMER_MANAGED_KEY" ]
+    },
+    "EncryptionKeyArnType" : {
+      "type" : "string",
+      "pattern" : "arn:[\\w+=/,.@-]+:[\\w+=/,.@-]+:([\\w+=/,.@-]*)?:[0-9]+:[\\w+=/,.@-]+(:[\\w+=/,.@-]+)?(:[\\w+=/,.@-]+)?"
+    },
+    "KeyConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "KeyType" : {
+          "$ref" : "#/definitions/EncryptionKeyType"
+        },
+        "KmsKeyArn" : {
+          "$ref" : "#/definitions/EncryptionKeyArnType"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "DcrConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "EnableStatus" : {
+          "type" : "string",
+          "enum" : [ "Enabled", "Disabled" ]
+        },
+        "OpenDcrEnabled" : {
+          "type" : "boolean"
+        },
+        "AuthenticatedGrantTypes" : {
+          "type" : "array",
+          "insertionOrder" : false,
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "OpenDcrGrantTypes" : {
+          "type" : "array",
+          "insertionOrder" : false,
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "AllowedScopes" : {
+          "type" : "array",
+          "insertionOrder" : false,
+          "items" : {
+            "type" : "string"
+          }
+        }
+      },
+      "additionalProperties" : false
+    },
+    "IssuerConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Type" : {
+          "type" : "string",
+          "enum" : [ "ORIGINAL", "UPDATED" ]
+        }
+      },
+      "additionalProperties" : false
     }
   },
   "properties" : {
@@ -469,6 +564,9 @@
       "minLength" : 6,
       "maxLength" : 140
     },
+    "KeyConfiguration" : {
+      "$ref" : "#/definitions/KeyConfiguration"
+    },
     "WebAuthnRelyingPartyID" : {
       "type" : "string",
       "minLength" : 1,
@@ -478,6 +576,10 @@
       "type" : "string",
       "minLength" : 1,
       "maxLength" : 9
+    },
+    "WebAuthnFactorConfiguration" : {
+      "type" : "string",
+      "enum" : [ "SINGLE_FACTOR", "MULTI_FACTOR_WITH_USER_VERIFICATION" ]
     },
     "Schema" : {
       "type" : "array",
@@ -506,6 +608,9 @@
     "UserPoolAddOns" : {
       "$ref" : "#/definitions/UserPoolAddOns"
     },
+    "DcrConfiguration" : {
+      "$ref" : "#/definitions/DcrConfiguration"
+    },
     "ProviderName" : {
       "type" : "string"
     },
@@ -521,6 +626,9 @@
     "UserPoolTier" : {
       "type" : "string",
       "enum" : [ "LITE", "ESSENTIALS", "PLUS" ]
+    },
+    "IssuerConfiguration" : {
+      "$ref" : "#/definitions/IssuerConfiguration"
     }
   },
   "additionalProperties" : false,
@@ -532,14 +640,14 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "cognito-idp:CreateUserPool", "iam:PassRole", "cognito-idp:SetUserPoolMfaConfig", "cognito-idp:DescribeUserPool", "kms:CreateGrant", "iam:CreateServiceLinkedRole", "cognito-idp:TagResource" ],
+      "permissions" : [ "cognito-idp:CreateUserPool", "iam:PassRole", "cognito-idp:SetUserPoolMfaConfig", "cognito-idp:DescribeUserPool", "kms:CreateGrant", "kms:DescribeKey", "kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncryptFrom", "kms:ReEncryptTo", "iam:CreateServiceLinkedRole", "cognito-idp:TagResource" ],
       "timeoutInMinutes" : 2
     },
     "read" : {
-      "permissions" : [ "cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig" ]
+      "permissions" : [ "cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "kms:Decrypt", "kms:DescribeKey" ]
     },
     "update" : {
-      "permissions" : [ "cognito-idp:UpdateUserPool", "cognito-idp:ListTagsForResource", "cognito-idp:UntagResource", "cognito-idp:TagResource", "cognito-idp:SetUserPoolMfaConfig", "cognito-idp:AddCustomAttributes", "cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "iam:PassRole" ],
+      "permissions" : [ "cognito-idp:UpdateUserPool", "cognito-idp:ListTagsForResource", "cognito-idp:UntagResource", "cognito-idp:TagResource", "cognito-idp:SetUserPoolMfaConfig", "cognito-idp:AddCustomAttributes", "cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "iam:PassRole", "kms:CreateGrant", "kms:DescribeKey", "kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncryptFrom", "kms:ReEncryptTo" ],
       "timeoutInMinutes" : 2
     },
     "delete" : {

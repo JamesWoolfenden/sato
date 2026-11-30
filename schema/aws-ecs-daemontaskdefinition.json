@@ -5,7 +5,7 @@
     "tagOnCreate" : true,
     "tagUpdatable" : true,
     "tagProperty" : "/properties/Tags",
-    "cloudFormationSystemTags" : true
+    "cloudFormationSystemTags" : false
   },
   "propertyTransform" : {
     "/properties/ExecutionRoleArn" : "ExecutionRoleArn $OR $join([\"arn:(aws)[-]{0,1}[a-z]{0,3}[-]{0,1}[a-z]{0,3}:iam::[0-9]{12}[:]role/\", ExecutionRoleArn])",
@@ -31,7 +31,7 @@
   "typeName" : "AWS::ECS::DaemonTaskDefinition",
   "readOnlyProperties" : [ "/properties/DaemonTaskDefinitionArn" ],
   "description" : "The details of a daemon task definition. A daemon task definition is a template that describes the containers that form a daemon. Daemons deploy cross-cutting software agents independently across your Amazon ECS infrastructure.",
-  "createOnlyProperties" : [ "/properties/Family", "/properties/ContainerDefinitions", "/properties/Cpu", "/properties/Memory", "/properties/ExecutionRoleArn", "/properties/TaskRoleArn", "/properties/Volumes" ],
+  "createOnlyProperties" : [ "/properties/Family", "/properties/ContainerDefinitions", "/properties/Cpu", "/properties/Memory", "/properties/ExecutionRoleArn", "/properties/TaskRoleArn", "/properties/Volumes", "/properties/PidMode", "/properties/IpcMode" ],
   "additionalProperties" : false,
   "primaryIdentifier" : [ "/properties/DaemonTaskDefinitionArn" ],
   "definitions" : {
@@ -94,7 +94,7 @@
           "$ref" : "#/definitions/KernelCapabilities"
         },
         "Tmpfs" : {
-          "description" : "The container path, mount options, and size (in MiB) of the tmpfs mount. This parameter maps to the ``--tmpfs`` option to docker run.\n  If you're using tasks that use the Fargate launch type, the ``tmpfs`` parameter isn't supported.",
+          "description" : "The container path, mount options, and size (in MiB) of the tmpfs mount. This parameter maps to the ``--tmpfs`` option to docker run.",
           "insertionOrder" : false,
           "type" : "array",
           "items" : {
@@ -316,17 +316,32 @@
         }
       }
     },
+    "LogDriverVolumeConfiguration" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "required" : [ "Driver" ],
+      "properties" : {
+        "Driver" : {
+          "type" : "string"
+        }
+      }
+    },
     "Volume" : {
-      "description" : "The data volume configuration for tasks launched using this task definition. Specifying a volume configuration in a task definition is optional. The volume configuration may contain multiple volumes but only one volume configured at launch is supported. Each volume defined in the volume configuration may only specify a ``name`` and one of either ``configuredAtLaunch``, ``dockerVolumeConfiguration``, ``efsVolumeConfiguration``, ``fsxWindowsFileServerVolumeConfiguration``, or ``host``. If an empty volume configuration is specified, by default Amazon ECS uses a host volume. For more information, see [Using data volumes in tasks](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_data_volumes.html).",
+      "description" : "The data volume configuration for tasks launched using this task definition. Specifying a volume configuration in a task definition is optional. The volume configuration may contain multiple volumes but only one volume configured at launch is supported. Each volume defined in the volume configuration may only specify a ``name`` and one of either ``configuredAtLaunch``, ``dockerVolumeConfiguration``, ``efsVolumeConfiguration``, ``s3filesVolumeConfiguration``, ``fsxWindowsFileServerVolumeConfiguration``, or ``host``. If an empty volume configuration is specified, by default Amazon ECS uses a host volume. For more information, see [Using data volumes in tasks](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_data_volumes.html).",
       "additionalProperties" : false,
       "type" : "object",
       "properties" : {
+        "LogDriverVolumeConfiguration" : {
+          "description" : "",
+          "$ref" : "#/definitions/LogDriverVolumeConfiguration"
+        },
         "Host" : {
           "description" : "This parameter is specified when you use bind mount host volumes. The contents of the ``host`` parameter determine whether your bind mount host volume persists on the host container instance and where it's stored. If the ``host`` parameter is empty, then the Docker daemon assigns a host path for your data volume. However, the data isn't guaranteed to persist after the containers that are associated with it stop running.\n Windows containers can mount whole directories on the same drive as ``$env:ProgramData``. Windows containers can't mount directories on a different drive, and mount point can't be across drives. For example, you can mount ``C:\\my\\path:C:\\my\\path`` and ``D:\\:D:\\``, but not ``D:\\my\\path:C:\\my\\path`` or ``D:\\:C:\\my\\path``.",
           "$ref" : "#/definitions/HostVolumeProperties"
         },
         "Name" : {
-          "description" : "The name of the volume. Up to 255 letters (uppercase and lowercase), numbers, underscores, and hyphens are allowed.\n When using a volume configured at launch, the ``name`` is required and must also be specified as the volume name in the ``ServiceVolumeConfiguration`` or ``TaskVolumeConfiguration`` parameter when creating your service or standalone task.\n For all other types of volumes, this name is referenced in the ``sourceVolume`` parameter of the ``mountPoints`` object in the container definition.\n When a volume is using the ``efsVolumeConfiguration``, the name is required.",
+          "description" : "The name of the volume. Up to 255 letters (uppercase and lowercase), numbers, underscores, and hyphens are allowed.\n When using a volume configured at launch, the ``name`` is required and must also be specified as the volume name in the ``ServiceVolumeConfiguration`` or ``TaskVolumeConfiguration`` parameter when creating your service or standalone task.\n For all other types of volumes, this name is referenced in the ``sourceVolume`` parameter of the ``mountPoints`` object in the container definition.\n When a volume is using the ``efsVolumeConfiguration``, the name is required.\n When a volume is using the ``s3filesVolumeConfiguration``, the name is required.",
           "type" : "string"
         }
       }
@@ -582,6 +597,10 @@
       "description" : "",
       "type" : "string"
     },
+    "IpcMode" : {
+      "description" : "The IPC namespace mode for the daemon. The valid values are ``none`` and ``shared``. The default is ``none``.\n If ``none`` is specified or no value is provided, the daemon runs with its own IPC namespace, isolated from other tasks. If ``shared`` is specified, the daemon joins the host IPC namespace, making it accessible to non-daemon tasks that use ``ipcMode: \"host\"`` or other daemons that use ``ipcMode: \"shared\"``.",
+      "type" : "string"
+    },
     "Volumes" : {
       "uniqueItems" : true,
       "description" : "The list of data volume definitions for the daemon task.",
@@ -610,6 +629,10 @@
     },
     "Cpu" : {
       "description" : "The number of CPU units used by the daemon task.",
+      "type" : "string"
+    },
+    "PidMode" : {
+      "description" : "The PID namespace mode for the daemon. The valid values are ``none`` and ``shared``. The default is ``none``.\n If ``none`` is specified or no value is provided, the daemon runs with its own PID namespace, isolated from other tasks. If ``shared`` is specified, the daemon joins the host PID namespace, making it accessible to non-daemon tasks that use ``pidMode: \"host\"`` or other daemons that use ``pidMode: \"shared\"``.",
       "type" : "string"
     },
     "Tags" : {

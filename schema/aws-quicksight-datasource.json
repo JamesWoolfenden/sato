@@ -116,6 +116,9 @@
         },
         "KeyPairCredentials" : {
           "$ref" : "#/definitions/KeyPairCredentials"
+        },
+        "OAuthClientCredentials" : {
+          "$ref" : "#/definitions/OAuthClientCredentials"
         }
       }
     },
@@ -293,7 +296,7 @@
     },
     "DataSourceType" : {
       "type" : "string",
-      "enum" : [ "ADOBE_ANALYTICS", "AMAZON_ELASTICSEARCH", "AMAZON_OPENSEARCH", "ATHENA", "AURORA", "AURORA_POSTGRESQL", "AWS_IOT_ANALYTICS", "DATABRICKS", "DENODO", "DREMIO", "DYNAMODB", "SAPHANA", "DB2_AS400", "EXASOL", "FILE", "GITHUB", "INTERNATIONAL_DATA_CORPORATION", "JIRA", "MARIADB", "MYSQL", "ORACLE", "POSTGRESQL", "PRESTO", "QBUSINESS", "REDSHIFT", "S3", "S3_TABLES", "S3_KNOWLEDGE_BASE", "SALESFORCE", "SERVICENOW", "SNOWFLAKE", "SPARK", "SPICE", "SQLSERVER", "TERADATA", "TIMESTREAM", "TWITTER", "BIGQUERY", "GOOGLE_ANALYTICS", "TRINO", "STARBURST", "MONGO", "MONGO_ATLAS", "DOCUMENTDB", "APPFLOW", "IMPALA", "GLUE", "GOOGLE_DRIVE", "CONFLUENCE", "SHAREPOINT", "ONE_DRIVE", "WEB_CRAWLER", "BOX" ]
+      "enum" : [ "ADOBE_ANALYTICS", "AMAZON_ELASTICSEARCH", "AMAZON_OPENSEARCH", "ATHENA", "AURORA", "AURORA_POSTGRESQL", "AWS_IOT_ANALYTICS", "DATABRICKS", "DENODO", "DREMIO", "DYNAMODB", "SAPHANA", "DB2_AS400", "EXASOL", "FILE", "FULLY_MANAGED_KNOWLEDGE_BASE", "GITHUB", "INTERNATIONAL_DATA_CORPORATION", "JIRA", "MARIADB", "MYSQL", "ORACLE", "POSTGRESQL", "PRESTO", "QBUSINESS", "REDSHIFT", "S3", "S3_TABLES", "S3_KNOWLEDGE_BASE", "SALESFORCE", "SERVICENOW", "SNOWFLAKE", "SPARK", "SPICE", "SQLSERVER", "TERADATA", "TIMESTREAM", "TWITTER", "BIGQUERY", "GOOGLE_ANALYTICS", "TRINO", "STARBURST", "MONGO", "MONGO_ATLAS", "DOCUMENTDB", "APPFLOW", "IMPALA", "GLUE", "GLUE_DATA_CATALOG", "GOOGLE_DRIVE", "CONFLUENCE", "SHAREPOINT", "ONE_DRIVE", "WEB_CRAWLER", "BOX", "GOOGLESHEETS", "ATLAN" ]
     },
     "OAuthParameters" : {
       "additionalProperties" : false,
@@ -431,7 +434,7 @@
       "properties" : {
         "Actions" : {
           "minItems" : 1,
-          "maxItems" : 20,
+          "maxItems" : 30,
           "description" : "<p>The IAM action to grant or revoke permissions on.</p>",
           "type" : "array",
           "items" : {
@@ -526,6 +529,11 @@
           "type" : "string",
           "maxLength" : 128
         },
+        "ConsumerAccountRoleArn" : {
+          "minLength" : 20,
+          "type" : "string",
+          "maxLength" : 2048
+        },
         "IdentityCenterConfiguration" : {
           "$ref" : "#/definitions/IdentityCenterConfiguration"
         },
@@ -615,6 +623,27 @@
         }
       },
       "required" : [ "Database", "Host", "Port" ]
+    },
+    "OAuthClientCredentials" : {
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Username" : {
+          "minLength" : 1,
+          "type" : "string",
+          "maxLength" : 64
+        },
+        "ClientSecret" : {
+          "minLength" : 1,
+          "type" : "string",
+          "maxLength" : 2048
+        },
+        "ClientId" : {
+          "minLength" : 1,
+          "type" : "string",
+          "maxLength" : 256
+        }
+      }
     },
     "PrestoParameters" : {
       "description" : "<p>The parameters for Presto.</p>",
@@ -936,6 +965,9 @@
           "type" : "number",
           "minimum" : 1
         },
+        "OAuthParameters" : {
+          "$ref" : "#/definitions/OAuthParameters"
+        },
         "Host" : {
           "minLength" : 1,
           "description" : "<p>The host name of the Databricks data source.</p>",
@@ -947,6 +979,9 @@
           "description" : "<p>The HTTP path of the Databricks data source.</p>",
           "type" : "string",
           "maxLength" : 4096
+        },
+        "AuthenticationType" : {
+          "$ref" : "#/definitions/AuthenticationType"
         }
       },
       "required" : [ "Host", "Port", "SqlEndpointPath" ]

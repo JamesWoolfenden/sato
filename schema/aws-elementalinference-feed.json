@@ -2,6 +2,19 @@
   "typeName" : "AWS::ElementalInference::Feed",
   "description" : "Represents a feed that receives media for inference processing",
   "definitions" : {
+    "AspectRatio" : {
+      "type" : "object",
+      "properties" : {
+        "Width" : {
+          "type" : "integer"
+        },
+        "Height" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [ "Height", "Width" ],
+      "additionalProperties" : false
+    },
     "ClippingConfig" : {
       "type" : "object",
       "properties" : {
@@ -9,12 +22,39 @@
           "type" : "string",
           "maxLength" : 1024,
           "pattern" : "^[\\w \\-\\.',@:;]*$"
+        },
+        "DataSourceConfiguration" : {
+          "$ref" : "#/definitions/DataSourceConfiguration"
         }
       },
       "additionalProperties" : false
     },
     "CroppingConfig" : {
       "type" : "object",
+      "properties" : {
+        "TemplateGroups" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/TemplateGroup"
+          },
+          "maxItems" : 4,
+          "minItems" : 1
+        }
+      },
+      "additionalProperties" : false
+    },
+    "DataSourceConfiguration" : {
+      "type" : "object",
+      "description" : "Identifies the fixture whose event data Elemental Inference maps onto the clipping metadata for an output.",
+      "properties" : {
+        "FixtureId" : {
+          "type" : "string",
+          "description" : "The ID of the fixture whose event data you want Elemental Inference to map onto this clipping output. To obtain this ID, use the SearchFixtures operation.",
+          "maxLength" : 128,
+          "minLength" : 1
+        }
+      },
+      "required" : [ "FixtureId" ],
       "additionalProperties" : false
     },
     "GetOutput" : {
@@ -60,11 +100,47 @@
         },
         "required" : [ "Clipping" ],
         "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Subtitling",
+        "properties" : {
+          "Subtitling" : {
+            "$ref" : "#/definitions/SubtitlingConfig"
+          }
+        },
+        "required" : [ "Subtitling" ],
+        "additionalProperties" : false
       } ]
     },
     "OutputStatus" : {
       "type" : "string",
       "enum" : [ "ENABLED", "DISABLED" ]
+    },
+    "ProfanityFilterMode" : {
+      "type" : "string",
+      "enum" : [ "DISABLED", "CENSOR", "DROP" ]
+    },
+    "SubtitlingConfig" : {
+      "type" : "object",
+      "properties" : {
+        "Language" : {
+          "$ref" : "#/definitions/TranscriptionLanguage"
+        },
+        "AspectRatio" : {
+          "$ref" : "#/definitions/AspectRatio"
+        },
+        "Dictionary" : {
+          "type" : "string",
+          "maxLength" : 19,
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9]+$"
+        },
+        "ProfanityFilter" : {
+          "$ref" : "#/definitions/ProfanityFilterMode"
+        }
+      },
+      "required" : [ "Language" ],
+      "additionalProperties" : false
     },
     "TagMap" : {
       "type" : "object",
@@ -76,12 +152,40 @@
       },
       "additionalProperties" : false
     },
-    "Unit" : {
+    "TemplateGroup" : {
       "type" : "object",
+      "properties" : {
+        "Name" : {
+          "type" : "string",
+          "pattern" : "^[a-zA-Z0-9]([a-zA-Z0-9-_]{0,126}[a-zA-Z0-9])?$"
+        },
+        "TemplateUris" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 10,
+            "pattern" : "^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/.+$"
+          },
+          "maxItems" : 2,
+          "minItems" : 1
+        }
+      },
+      "required" : [ "Name", "TemplateUris" ],
       "additionalProperties" : false
+    },
+    "TranscriptionLanguage" : {
+      "type" : "string",
+      "enum" : [ "eng", "eng-au", "eng-gb", "eng-us", "fra", "ita", "deu", "spa", "por" ]
     }
   },
   "properties" : {
+    "AccessRoleArn" : {
+      "type" : "string",
+      "maxLength" : 255,
+      "minLength" : 32,
+      "pattern" : "^arn:aws[a-z\\-]*:iam::[0-9]{12}:role/.+$"
+    },
     "Arn" : {
       "type" : "string"
     },
@@ -122,13 +226,13 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "elemental-inference:CreateFeed", "elemental-inference:TagResource" ]
+      "permissions" : [ "elemental-inference:CreateFeed", "elemental-inference:TagResource", "iam:PassRole" ]
     },
     "read" : {
       "permissions" : [ "elemental-inference:GetFeed", "elemental-inference:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "elemental-inference:UpdateFeed", "elemental-inference:GetFeed", "elemental-inference:TagResource", "elemental-inference:UntagResource", "elemental-inference:ListTagsForResource" ]
+      "permissions" : [ "elemental-inference:UpdateFeed", "elemental-inference:GetFeed", "elemental-inference:TagResource", "elemental-inference:UntagResource", "elemental-inference:ListTagsForResource", "iam:PassRole" ]
     },
     "delete" : {
       "permissions" : [ "elemental-inference:DeleteFeed", "elemental-inference:GetFeed" ]

@@ -45,6 +45,69 @@
       "required" : [ "RoutingControlArn", "State" ],
       "additionalProperties" : false
     },
+    "AuroraProvisionedScalingConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "GlobalClusterIdentifier" : {
+          "type" : "string",
+          "maxLength" : 255,
+          "minLength" : 1,
+          "pattern" : "^[A-Za-z][0-9A-Za-z-:._]*$"
+        },
+        "RegionDatabaseClusterArns" : {
+          "$ref" : "#/definitions/RegionAuroraClusterMap"
+        },
+        "InstanceArns" : {
+          "$ref" : "#/definitions/RegionAuroraInstanceArnMap"
+        }
+      },
+      "required" : [ "GlobalClusterIdentifier", "InstanceArns", "RegionDatabaseClusterArns" ],
+      "additionalProperties" : false
+    },
+    "AuroraServerlessScalingConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "GlobalClusterIdentifier" : {
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 255,
+          "pattern" : "^[A-Za-z][0-9A-Za-z-:._]*$"
+        },
+        "RegionDatabaseClusterArns" : {
+          "$ref" : "#/definitions/RegionAuroraClusterMap"
+        },
+        "TargetPercent" : {
+          "type" : "number",
+          "default" : 100
+        }
+      },
+      "required" : [ "GlobalClusterIdentifier", "RegionDatabaseClusterArns" ],
+      "additionalProperties" : false
+    },
     "Asg" : {
       "type" : "object",
       "properties" : {
@@ -206,6 +269,9 @@
           }, {
             "default" : "sampledMaxInLast24Hours"
           } ]
+        },
+        "WaitELBTargetGroupHealthy" : {
+          "$ref" : "#/definitions/WaitELBTargetGroupHealthy"
         }
       },
       "required" : [ "Asgs" ],
@@ -256,6 +322,9 @@
           }, {
             "default" : "sampledMaxInLast24Hours"
           } ]
+        },
+        "WaitELBTargetGroupHealthy" : {
+          "$ref" : "#/definitions/WaitELBTargetGroupHealthy"
         }
       },
       "required" : [ "Services" ],
@@ -355,6 +424,24 @@
       "required" : [ "MinimumSuccessPercentage" ],
       "additionalProperties" : false
     },
+    "EventSourceMapping" : {
+      "type" : "object",
+      "properties" : {
+        "Arn" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:lambda:[a-z0-9-]+:\\d{12}:event-source-mapping:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "Arn" ],
+      "additionalProperties" : false
+    },
     "ExecutionApprovalConfiguration" : {
       "type" : "object",
       "properties" : {
@@ -410,6 +497,26 @@
           }
         },
         "required" : [ "ArcRoutingControlConfig" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "AuroraProvisionedScalingConfig",
+        "properties" : {
+          "AuroraProvisionedScalingConfig" : {
+            "$ref" : "#/definitions/AuroraProvisionedScalingConfiguration"
+          }
+        },
+        "required" : [ "AuroraProvisionedScalingConfig" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "AuroraServerlessScalingConfig",
+        "properties" : {
+          "AuroraServerlessScalingConfig" : {
+            "$ref" : "#/definitions/AuroraServerlessScalingConfiguration"
+          }
+        },
+        "required" : [ "AuroraServerlessScalingConfig" ],
         "additionalProperties" : false
       }, {
         "type" : "object",
@@ -501,11 +608,51 @@
         },
         "required" : [ "RdsCreateCrossRegionReadReplicaConfig" ],
         "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "LambdaEventSourceMappingConfig",
+        "properties" : {
+          "LambdaEventSourceMappingConfig" : {
+            "$ref" : "#/definitions/LambdaEventSourceMappingConfiguration"
+          }
+        },
+        "required" : [ "LambdaEventSourceMappingConfig" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "NeptuneGlobalDatabaseConfig",
+        "properties" : {
+          "NeptuneGlobalDatabaseConfig" : {
+            "$ref" : "#/definitions/NeptuneGlobalDatabaseConfiguration"
+          }
+        },
+        "required" : [ "NeptuneGlobalDatabaseConfig" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "RdsSwitchoverReadReplicaConfig",
+        "properties" : {
+          "RdsSwitchoverReadReplicaConfig" : {
+            "$ref" : "#/definitions/RdsSwitchoverReadReplicaConfiguration"
+          }
+        },
+        "required" : [ "RdsSwitchoverReadReplicaConfig" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "SsmSendCommandConfig",
+        "properties" : {
+          "SsmSendCommandConfig" : {
+            "$ref" : "#/definitions/SsmSendCommandConfiguration"
+          }
+        },
+        "required" : [ "SsmSendCommandConfig" ],
+        "additionalProperties" : false
       } ]
     },
     "ExecutionBlockType" : {
       "type" : "string",
-      "enum" : [ "CustomActionLambda", "ManualApproval", "AuroraGlobalDatabase", "EC2AutoScaling", "ARCRoutingControl", "ARCRegionSwitchPlan", "Parallel", "ECSServiceScaling", "EKSResourceScaling", "Route53HealthCheck", "DocumentDb", "RdsPromoteReadReplica", "RdsCreateCrossRegionReplica" ]
+      "enum" : [ "ARCRegionSwitchPlan", "ARCRoutingControl", "AuroraGlobalDatabase", "AuroraProvisionedScaling", "AuroraServerlessScaling", "CustomActionLambda", "DocumentDb", "EC2AutoScaling", "ECSServiceScaling", "EKSResourceScaling", "LambdaEventSourceMapping", "ManualApproval", "NeptuneGlobalDatabase", "Parallel", "RdsCreateCrossRegionReplica", "RdsPromoteReadReplica", "RdsSwitchoverReadReplica", "Route53HealthCheck", "SSMSendCommand" ]
     },
     "GlobalAuroraConfiguration" : {
       "type" : "object",
@@ -601,6 +748,39 @@
       "required" : [ "Name", "Namespace" ],
       "additionalProperties" : false
     },
+    "LambdaEventSourceMappingConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "Action" : {
+          "type" : "string",
+          "enum" : [ "enable", "disable" ]
+        },
+        "RegionEventSourceMappings" : {
+          "$ref" : "#/definitions/RegionEventSourceMappingMap"
+        },
+        "Ungraceful" : {
+          "$ref" : "#/definitions/LambdaEventSourceMappingUngraceful"
+        }
+      },
+      "required" : [ "Action", "RegionEventSourceMappings" ],
+      "additionalProperties" : false
+    },
+    "LambdaEventSourceMappingUngraceful" : {
+      "type" : "object",
+      "properties" : {
+        "Behavior" : {
+          "type" : "string",
+          "default" : "skip",
+          "enum" : [ "skip" ]
+        }
+      },
+      "additionalProperties" : false
+    },
     "LambdaUngraceful" : {
       "type" : "object",
       "properties" : {
@@ -630,9 +810,69 @@
         },
         "Arn" : {
           "type" : "string"
+        },
+        "Payload" : {
+          "type" : "string",
+          "maxLength" : 786432,
+          "minLength" : 1
         }
       },
       "additionalProperties" : false
+    },
+    "NeptuneDefaultBehavior" : {
+      "type" : "string",
+      "enum" : [ "failover", "switchoverOnly" ]
+    },
+    "NeptuneGlobalDatabaseConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "Behavior" : {
+          "allOf" : [ {
+            "$ref" : "#/definitions/NeptuneDefaultBehavior"
+          }, {
+            "default" : "switchoverOnly"
+          } ]
+        },
+        "Ungraceful" : {
+          "$ref" : "#/definitions/NeptuneUngraceful"
+        },
+        "GlobalClusterIdentifier" : {
+          "type" : "string",
+          "maxLength" : 63,
+          "minLength" : 1,
+          "pattern" : "^[A-Za-z][0-9A-Za-z-]*$"
+        },
+        "RegionDatabaseClusterArns" : {
+          "$ref" : "#/definitions/RegionNeptuneClusterArnMap"
+        }
+      },
+      "required" : [ "Behavior", "GlobalClusterIdentifier", "RegionDatabaseClusterArns" ],
+      "additionalProperties" : false
+    },
+    "NeptuneUngraceful" : {
+      "type" : "object",
+      "properties" : {
+        "Ungraceful" : {
+          "$ref" : "#/definitions/NeptuneUngracefulBehavior"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "NeptuneUngracefulBehavior" : {
+      "type" : "string",
+      "enum" : [ "failover" ]
     },
     "ParallelExecutionBlockConfiguration" : {
       "type" : "object",
@@ -701,6 +941,44 @@
       "required" : [ "DbInstanceArnMap" ],
       "additionalProperties" : false
     },
+    "RdsSwitchoverReadReplicaConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "DbInstanceArnMap" : {
+          "$ref" : "#/definitions/RdsDbInstanceArnMap"
+        },
+        "Ungraceful" : {
+          "$ref" : "#/definitions/RdsUngraceful"
+        }
+      },
+      "required" : [ "DbInstanceArnMap" ],
+      "additionalProperties" : false
+    },
+    "RdsUngraceful" : {
+      "type" : "object",
+      "properties" : {
+        "Ungraceful" : {
+          "$ref" : "#/definitions/RdsUngracefulBehavior"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RdsUngracefulBehavior" : {
+      "type" : "string",
+      "enum" : [ "promoteReadReplica" ]
+    },
     "RecoveryApproach" : {
       "type" : "string",
       "enum" : [ "activeActive", "activePassive" ]
@@ -713,6 +991,62 @@
           "items" : {
             "$ref" : "#/definitions/ArcRoutingControlState"
           }
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RegionAuroraClusterMap" : {
+      "type" : "object",
+      "maxProperties" : 2,
+      "minProperties" : 2,
+      "patternProperties" : {
+        "^[a-z]{2}-[a-z-]+-\\d+$" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:rds:[a-z0-9-]+:\\d{12}:cluster:[A-Za-z][0-9A-Za-z-:._]*$"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RegionAuroraInstanceArnMap" : {
+      "type" : "object",
+      "maxProperties" : 2,
+      "minProperties" : 1,
+      "patternProperties" : {
+        "^[a-z]{2}-[a-z-]+-\\d+$" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:rds:[a-z0-9-]+:\\d{12}:db:[A-Za-z][0-9A-Za-z-]*$"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RegionEventSourceMappingMap" : {
+      "type" : "object",
+      "patternProperties" : {
+        ".+" : {
+          "$ref" : "#/definitions/EventSourceMapping"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RegionNeptuneClusterArnMap" : {
+      "type" : "object",
+      "maxProperties" : 2,
+      "minProperties" : 2,
+      "patternProperties" : {
+        "^[a-z]{2}-[a-z-]+-\\d+$" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:rds:[a-z0-9-]+:\\d{12}:cluster:[A-Za-z][0-9A-Za-z-]*$"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RegionSsmDocumentMap" : {
+      "type" : "object",
+      "maxProperties" : 2,
+      "minProperties" : 1,
+      "patternProperties" : {
+        "^[a-z]{2}-[a-z-]+-\\d+$" : {
+          "$ref" : "#/definitions/SsmDocumentConfig"
         }
       },
       "additionalProperties" : false
@@ -866,6 +1200,117 @@
       },
       "additionalProperties" : false
     },
+    "SsmDocumentConfig" : {
+      "type" : "object",
+      "properties" : {
+        "CrossAccountRole" : {
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z0-9-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "ExternalId" : {
+          "type" : "string"
+        },
+        "DocumentArn" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 20,
+          "pattern" : "^arn:[a-z0-9\\-]+:ssm:[a-z0-9\\-]+:([0-9]{12})?:document/[a-zA-Z0-9_.\\-]+$"
+        },
+        "Targets" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/SsmTarget"
+          },
+          "maxItems" : 5,
+          "minItems" : 1
+        },
+        "Parameters" : {
+          "$ref" : "#/definitions/SsmDocumentParameters"
+        },
+        "DocumentVersion" : {
+          "type" : "string",
+          "maxLength" : 8,
+          "minLength" : 1,
+          "pattern" : "^([$]LATEST|[$]DEFAULT|[1-9][0-9]*)$"
+        }
+      },
+      "required" : [ "DocumentArn", "Targets" ],
+      "additionalProperties" : false
+    },
+    "SsmDocumentParameters" : {
+      "type" : "object",
+      "maxProperties" : 30,
+      "patternProperties" : {
+        ".+" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 65535,
+            "minLength" : 1,
+            "pattern" : "^.{1,65535}$"
+          },
+          "maxItems" : 50
+        }
+      },
+      "additionalProperties" : false
+    },
+    "SsmSendCommandConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "TimeoutMinutes" : {
+          "type" : "number",
+          "default" : 60,
+          "minimum" : 1
+        },
+        "RegionDocuments" : {
+          "$ref" : "#/definitions/RegionSsmDocumentMap"
+        },
+        "RetryIntervalMinutes" : {
+          "type" : "number"
+        },
+        "Ungraceful" : {
+          "$ref" : "#/definitions/SsmSendCommandUngraceful"
+        }
+      },
+      "required" : [ "RegionDocuments", "RetryIntervalMinutes" ],
+      "additionalProperties" : false
+    },
+    "SsmSendCommandUngraceful" : {
+      "type" : "object",
+      "properties" : {
+        "Behavior" : {
+          "$ref" : "#/definitions/SsmSendCommandUngracefulBehavior"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "SsmSendCommandUngracefulBehavior" : {
+      "type" : "string",
+      "enum" : [ "skip" ]
+    },
+    "SsmTarget" : {
+      "type" : "object",
+      "properties" : {
+        "Key" : {
+          "type" : "string",
+          "maxLength" : 163,
+          "minLength" : 1,
+          "pattern" : "^[\\p{L}\\p{Z}\\p{N}_.:/=\\-@]*$"
+        },
+        "Values" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 1
+          },
+          "maxItems" : 50,
+          "minItems" : 1
+        }
+      },
+      "required" : [ "Key", "Values" ],
+      "additionalProperties" : false
+    },
     "Step" : {
       "type" : "object",
       "properties" : {
@@ -938,6 +1383,10 @@
       },
       "required" : [ "AssociatedAlarmName", "Condition" ],
       "additionalProperties" : false
+    },
+    "WaitELBTargetGroupHealthy" : {
+      "type" : "string",
+      "enum" : [ "enabled", "disabled" ]
     },
     "Workflow" : {
       "type" : "object",
@@ -1059,6 +1508,9 @@
     },
     "ReportConfiguration" : {
       "$ref" : "#/definitions/ReportConfiguration"
+    },
+    "ServiceQuotaChecksEnabled" : {
+      "type" : "boolean"
     },
     "Tags" : {
       "$ref" : "#/definitions/Tags"

@@ -1,31 +1,38 @@
 {
-  "sourceUrl" : "https://github.com/aws-cloudformation/aws-cloudformation-resource-providers-ssm",
   "tagging" : {
-    "taggable" : false
+    "permissions" : [ "ssm:AddTagsToResource", "ssm:ListTagsForResource", "ssm:RemoveTagsFromResource" ],
+    "taggable" : true,
+    "tagOnCreate" : true,
+    "tagUpdatable" : true,
+    "tagProperty" : "/properties/Tags",
+    "cloudFormationSystemTags" : true
   },
+  "typeName" : "AWS::SSM::Association",
+  "readOnlyProperties" : [ "/properties/AssociationId" ],
+  "description" : "The AWS::SSM::Association resource associates an SSM document in AWS Systems Manager with EC2 instances that contain a configuration agent to process the document.",
+  "createOnlyProperties" : [ "/properties/InstanceId" ],
+  "primaryIdentifier" : [ "/properties/AssociationId" ],
+  "required" : [ "Name" ],
+  "sourceUrl" : "https://github.com/aws-cloudformation/aws-cloudformation-resource-providers-ssm",
   "handlers" : {
     "read" : {
-      "permissions" : [ "ssm:DescribeAssociation", "resource-groups:GetGroupQuery", "resource-groups:ListGroups", "resource-groups:ListGroupResources" ]
+      "permissions" : [ "ssm:DescribeAssociation", "ssm:ListTagsForResource", "resource-groups:GetGroupQuery", "resource-groups:ListGroups", "resource-groups:ListGroupResources" ]
     },
     "create" : {
-      "permissions" : [ "ec2:DescribeInstanceStatus", "iam:PassRole", "iam:CreateServiceLinkedRole", "ssm:CreateAssociation", "ssm:DescribeAssociation", "ssm:GetCalendarState" ]
+      "permissions" : [ "ec2:DescribeInstanceStatus", "iam:PassRole", "iam:CreateServiceLinkedRole", "ssm:CreateAssociation", "ssm:DescribeAssociation", "ssm:GetCalendarState", "ssm:AddTagsToResource", "ssm:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "iam:PassRole", "ssm:UpdateAssociation", "ssm:GetCalendarState" ]
+      "permissions" : [ "iam:PassRole", "ssm:UpdateAssociation", "ssm:DescribeAssociation", "ssm:GetCalendarState", "ssm:AddTagsToResource", "ssm:RemoveTagsFromResource", "ssm:ListTagsForResource" ]
     },
     "list" : {
       "permissions" : [ "ssm:ListAssociations" ]
     },
     "delete" : {
-      "permissions" : [ "ssm:DeleteAssociation" ]
+      "permissions" : [ "ssm:DeleteAssociation", "ssm:DescribeAssociation" ]
     }
   },
-  "typeName" : "AWS::SSM::Association",
-  "readOnlyProperties" : [ "/properties/AssociationId" ],
-  "description" : "The AWS::SSM::Association resource associates an SSM document in AWS Systems Manager with EC2 instances that contain a configuration agent to process the document.",
   "writeOnlyProperties" : [ "/properties/WaitForSuccessTimeoutSeconds" ],
   "additionalProperties" : false,
-  "primaryIdentifier" : [ "/properties/AssociationId" ],
   "definitions" : {
     "Target" : {
       "additionalProperties" : false,
@@ -94,6 +101,28 @@
         }
       }
     },
+    "Tag" : {
+      "description" : "Metadata that you assign to your AWS resources.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Value" : {
+          "minLength" : 0,
+          "pattern" : "^([\\p{L}\\p{Z}\\p{N}_.:/=+\\-@]*)$",
+          "description" : "The value of the tag.",
+          "type" : "string",
+          "maxLength" : 256
+        },
+        "Key" : {
+          "minLength" : 1,
+          "pattern" : "^([\\p{L}\\p{Z}\\p{N}_.:/=+\\-@]*)$",
+          "description" : "The name of the tag.",
+          "type" : "string",
+          "maxLength" : 128
+        }
+      },
+      "required" : [ "Key", "Value" ]
+    },
     "ParameterValues" : {
       "type" : "array",
       "items" : {
@@ -141,6 +170,14 @@
       "pattern" : "(^i-(\\w{8}|\\w{17})$)|(^mi-\\w{17}$)",
       "description" : "The ID of the instance that the SSM document is associated with.",
       "type" : "string"
+    },
+    "AssociationDispatchAssumeRole" : {
+      "examples" : [ "arn:aws:iam::123456789012:role/myAssociationDispatchAssumeRole" ],
+      "minLength" : 1,
+      "pattern" : "arn:aws(-[^:]+)?:iam::[0-9]{12}:role/.+",
+      "description" : "A role used by association to take actions on your behalf.",
+      "type" : "string",
+      "maxLength" : 512
     },
     "WaitForSuccessTimeoutSeconds" : {
       "maximum" : 172800,
@@ -201,7 +238,17 @@
       "minLength" : 1,
       "type" : "string",
       "maxLength" : 50
+    },
+    "Tags" : {
+      "minItems" : 0,
+      "maxItems" : 1000,
+      "uniqueItems" : false,
+      "description" : "A key-value pair to associate with a resource.",
+      "insertionOrder" : false,
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/Tag"
+      }
     }
-  },
-  "required" : [ "Name" ]
+  }
 }

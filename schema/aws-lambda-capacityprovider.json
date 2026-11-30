@@ -25,7 +25,7 @@
     "CapacityProviderPredefinedMetricType" : {
       "description" : "The predefined metric for target tracking.",
       "type" : "string",
-      "enum" : [ "LambdaCapacityProviderAverageCPUUtilization" ]
+      "enum" : [ "LambdaCapacityProviderAverageCPUUtilization", "LambdaCapacityProviderAverageGPUUtilization" ]
     },
     "CapacityProviderScalingConfig" : {
       "description" : "Configuration that defines how the capacity provider scales compute instances based on demand and policies.",
@@ -120,7 +120,7 @@
             "type" : "string",
             "maxLength" : 30,
             "minLength" : 1,
-            "pattern" : "^[a-zA-Z0-9\\.\\-]+$"
+            "pattern" : "^[a-zA-Z0-9\\.\\*\\-]+$"
           },
           "maxItems" : 400,
           "minItems" : 0
@@ -133,13 +133,70 @@
             "type" : "string",
             "maxLength" : 30,
             "minLength" : 1,
-            "pattern" : "^[a-zA-Z0-9\\.\\-]+$"
+            "pattern" : "^[a-zA-Z0-9\\.\\*\\-]+$"
           },
           "maxItems" : 400,
           "minItems" : 0
         }
       },
       "additionalProperties" : false
+    },
+    "PropagateTagsConfig" : {
+      "description" : "Configuration that defines how tags are propagated to managed resources.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Mode" : {
+          "$ref" : "#/definitions/PropagateTagsMode",
+          "description" : "The mode for tag propagation. Use ``Explicit`` to propagate specific tags, or ``None`` to disable propagation."
+        },
+        "ExplicitTags" : {
+          "description" : "A list of tags to explicitly propagate to managed resources. Maximum of 40 tags.",
+          "type" : "array",
+          "uniqueItems" : true,
+          "insertionOrder" : false,
+          "maxItems" : 40,
+          "minItems" : 0,
+          "items" : {
+            "$ref" : "#/definitions/Tag"
+          }
+        }
+      }
+    },
+    "PropagateTagsMode" : {
+      "description" : "The mode for tag propagation.",
+      "type" : "string",
+      "enum" : [ "None", "Explicit" ]
+    },
+    "CapacityProviderTelemetryConfig" : {
+      "description" : "Configuration that specifies the telemetry collection for the capacity provider.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "LoggingConfig" : {
+          "description" : "The capacity provider's Amazon CloudWatch Logs configuration settings.",
+          "$ref" : "#/definitions/CapacityProviderLoggingConfig"
+        }
+      }
+    },
+    "CapacityProviderLoggingConfig" : {
+      "description" : "The capacity provider's Amazon CloudWatch Logs configuration settings.",
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "LogGroup" : {
+          "type" : "string",
+          "description" : "The name of the Amazon CloudWatch log group the capacity provider sends logs to. By default, Lambda capacity providers send logs to a default log group named ``/aws/lambda/capacity-provider/<capacity provider name>``. To use a different log group, enter an existing log group or enter a new log group name.",
+          "pattern" : "[\\.\\-_/#A-Za-z0-9]+",
+          "minLength" : 1,
+          "maxLength" : 512
+        },
+        "SystemLogLevel" : {
+          "type" : "string",
+          "description" : "Set this property to filter the system logs for your capacity provider that Lambda sends to CloudWatch. Lambda only sends system logs at the selected level of detail and lower, where ``DEBUG`` is the highest level and ``WARN`` is the lowest.",
+          "enum" : [ "DEBUG", "INFO", "WARN" ]
+        }
+      }
     },
     "Tag" : {
       "description" : "A key-value pair that provides metadata for the capacity provider.",
@@ -229,6 +286,14 @@
     "VpcConfig" : {
       "description" : "The VPC configuration for the capacity provider.",
       "$ref" : "#/definitions/CapacityProviderVpcConfig"
+    },
+    "PropagateTags" : {
+      "description" : "Configuration for tag propagation to managed resources launched by the capacity provider.",
+      "$ref" : "#/definitions/PropagateTagsConfig"
+    },
+    "TelemetryConfig" : {
+      "description" : "The telemetry configuration for the capacity provider, including logging settings.",
+      "$ref" : "#/definitions/CapacityProviderTelemetryConfig"
     }
   },
   "required" : [ "PermissionsConfig", "VpcConfig" ],
@@ -254,7 +319,8 @@
       "permissions" : [ "lambda:UpdateCapacityProvider", "lambda:TagResource", "lambda:UntagResource" ]
     },
     "delete" : {
-      "permissions" : [ "lambda:DeleteCapacityProvider", "lambda:GetCapacityProvider" ]
+      "permissions" : [ "lambda:DeleteCapacityProvider", "lambda:GetCapacityProvider" ],
+      "timeoutInMinutes" : 150
     },
     "list" : {
       "handlerSchema" : {

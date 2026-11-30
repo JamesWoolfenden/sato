@@ -12,9 +12,9 @@
   "description" : "Resource Type definition for AWS::ECS::ExpressGatewayService",
   "createOnlyProperties" : [ "/properties/ServiceName", "/properties/Cluster", "/properties/InfrastructureRoleArn", "/properties/Tags" ],
   "primaryIdentifier" : [ "/properties/ServiceArn" ],
-  "required" : [ "ExecutionRoleArn", "InfrastructureRoleArn", "PrimaryContainer" ],
+  "required" : [ "InfrastructureRoleArn" ],
   "propertyTransform" : {
-    "/properties/Cluster" : "Cluster $OR $join([\"arn:(aws)[-]{0,1}[a-z]{0,3}[-]{0,1}[a-z]{0,3}:ecs:[a-z0-9-]+:[0-9]{12}:cluster/{1}\", Cluster])"
+    "/properties/Cluster" : "Cluster $OR $join([\"arn:(aws)[-]{0,1}[a-z]{0,3}[-]{0,1}[a-z]{0,3}:ecs:[a-z0-9-]+:[0-9]{12}:cluster/\", Cluster])"
   },
   "handlers" : {
     "read" : {
@@ -25,7 +25,7 @@
       "timeoutInMinutes" : 180
     },
     "update" : {
-      "permissions" : [ "ecs:UpdateExpressGatewayService", "ecs:DescribeExpressGatewayService", "ecs:DescribeServiceDeployments", "ecs:ListServiceDeployments", "ecs:RegisterTaskDefinition", "iam:PassRole" ],
+      "permissions" : [ "ecs:UpdateExpressGatewayService", "ecs:DescribeExpressGatewayService", "ecs:DescribeServiceDeployments", "ecs:DescribeServiceRevisions", "ecs:DescribeServices", "ecs:DescribeTaskDefinition", "ecs:ListServiceDeployments", "ecs:RegisterTaskDefinition", "iam:PassRole" ],
       "timeoutInMinutes" : 180
     },
     "delete" : {
@@ -33,7 +33,7 @@
       "timeoutInMinutes" : 30
     }
   },
-  "writeOnlyProperties" : [ "/properties/ExecutionRoleArn", "/properties/TaskRoleArn", "/properties/HealthCheckPath", "/properties/PrimaryContainer", "/properties/NetworkConfiguration", "/properties/Cpu", "/properties/Memory", "/properties/ScalingTarget" ],
+  "writeOnlyProperties" : [ "/properties/ExecutionRoleArn", "/properties/TaskRoleArn", "/properties/TaskDefinitionArn", "/properties/HealthCheckPath", "/properties/PrimaryContainer", "/properties/NetworkConfiguration", "/properties/Cpu", "/properties/Memory", "/properties/ScalingTarget" ],
   "additionalProperties" : false,
   "definitions" : {
     "IngressPathSummary" : {
@@ -214,20 +214,8 @@
         "ServiceRevisionArn" : {
           "type" : "string"
         },
-        "ExecutionRoleArn" : {
-          "type" : "string"
-        },
         "TaskRoleArn" : {
           "type" : "string"
-        },
-        "ScalingTarget" : {
-          "$ref" : "#/definitions/ExpressGatewayScalingTarget"
-        },
-        "IngressPaths" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/definitions/IngressPathSummary"
-          }
         },
         "PrimaryContainer" : {
           "$ref" : "#/definitions/ExpressGatewayContainer"
@@ -245,8 +233,23 @@
         "Cpu" : {
           "type" : "string"
         },
+        "ExecutionRoleArn" : {
+          "type" : "string"
+        },
+        "ScalingTarget" : {
+          "$ref" : "#/definitions/ExpressGatewayScalingTarget"
+        },
+        "IngressPaths" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/IngressPathSummary"
+          }
+        },
         "NetworkConfiguration" : {
           "$ref" : "#/definitions/ExpressGatewayServiceNetworkConfiguration"
+        },
+        "TaskDefinitionArn" : {
+          "type" : "string"
         }
       }
     },
@@ -398,6 +401,9 @@
       "items" : {
         "$ref" : "#/definitions/Tag"
       }
+    },
+    "TaskDefinitionArn" : {
+      "type" : "string"
     }
   }
 }

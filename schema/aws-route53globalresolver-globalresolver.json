@@ -4,7 +4,7 @@
   "primaryIdentifier" : [ "/properties/GlobalResolverId" ],
   "additionalIdentifiers" : [ [ "/properties/Arn" ] ],
   "readOnlyProperties" : [ "/properties/Arn", "/properties/GlobalResolverId", "/properties/DnsName", "/properties/IPv4Addresses", "/properties/IPv6Addresses", "/properties/CreatedAt", "/properties/UpdatedAt", "/properties/Status" ],
-  "createOnlyProperties" : [ "/properties/Regions", "/properties/ClientToken" ],
+  "createOnlyProperties" : [ "/properties/ClientToken" ],
   "writeOnlyProperties" : [ "/properties/ClientToken" ],
   "required" : [ "Name", "Regions" ],
   "additionalProperties" : false,
@@ -35,11 +35,15 @@
       "type" : "string",
       "maxLength" : 39,
       "minLength" : 1,
-      "pattern" : "(?:[A-F0-9]{1,4}:){7}[A-F0-9]{1,4}"
+      "pattern" : "(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}"
     },
     "GlobalResolverIpAddressType" : {
       "type" : "string",
       "enum" : [ "IPV4", "DUAL_STACK" ]
+    },
+    "PublicIpStatus" : {
+      "type" : "string",
+      "enum" : [ "ENABLED_RESERVED", "DISABLED_RESERVED", "DISABLED_RELEASED" ]
     },
     "CRResourceStatus" : {
       "type" : "string",
@@ -82,9 +86,11 @@
     },
     "Regions" : {
       "type" : "array",
+      "insertionOrder" : false,
       "items" : {
         "$ref" : "#/definitions/Region"
-      }
+      },
+      "description" : "The list of regions the Global Resolver exists in. Regions can be added or removed on update; the order of this list is not significant."
     },
     "ObservabilityRegion" : {
       "$ref" : "#/definitions/Region"
@@ -108,6 +114,10 @@
     },
     "IpAddressType" : {
       "$ref" : "#/definitions/GlobalResolverIpAddressType"
+    },
+    "PublicIpStatus" : {
+      "$ref" : "#/definitions/PublicIpStatus",
+      "description" : "Whether the Global Resolver's public IP addresses are enabled and reserved. Change it one step at a time: ENABLED_RESERVED <-> DISABLED_RESERVED, DISABLED_RESERVED -> DISABLED_RELEASED, DISABLED_RELEASED -> ENABLED_RESERVED (new public IP addresses). DISABLED_RELEASED gives the public IP addresses back and cannot be undone. DISABLED_RESERVED is not allowed at create."
     },
     "Status" : {
       "$ref" : "#/definitions/CRResourceStatus"
@@ -133,16 +143,19 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "route53globalresolver:CreateGlobalResolver", "route53globalresolver:GetGlobalResolver", "route53globalresolver:UntagResource", "route53globalresolver:ListTagsForResource", "route53globalresolver:TagResource" ]
+      "permissions" : [ "route53globalresolver:CreateGlobalResolver", "route53globalresolver:GetGlobalResolver", "route53globalresolver:UntagResource", "route53globalresolver:ListTagsForResource", "route53globalresolver:TagResource" ],
+      "timeoutInMinutes" : 30
     },
     "read" : {
       "permissions" : [ "route53globalresolver:GetGlobalResolver", "route53globalresolver:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "route53globalresolver:UpdateGlobalResolver", "route53globalresolver:GetGlobalResolver", "route53globalresolver:TagResource", "route53globalresolver:UntagResource", "route53globalresolver:ListTagsForResource" ]
+      "permissions" : [ "route53globalresolver:UpdateGlobalResolver", "route53globalresolver:GetGlobalResolver", "route53globalresolver:TagResource", "route53globalresolver:UntagResource", "route53globalresolver:ListTagsForResource", "networkmanager:GetCoreNetwork" ],
+      "timeoutInMinutes" : 120
     },
     "delete" : {
-      "permissions" : [ "route53globalresolver:DeleteGlobalResolver", "route53globalresolver:GetGlobalResolver" ]
+      "permissions" : [ "route53globalresolver:DeleteGlobalResolver", "route53globalresolver:GetGlobalResolver" ],
+      "timeoutInMinutes" : 30
     },
     "list" : {
       "permissions" : [ "route53globalresolver:ListGlobalResolvers" ]

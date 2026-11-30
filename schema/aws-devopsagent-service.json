@@ -12,10 +12,10 @@
     "ServiceType" : {
       "description" : "The type of service being registered",
       "type" : "string",
-      "enum" : [ "dynatrace", "mcpserver", "mcpserversplunk", "mcpservernewrelic", "gitlab", "servicenow" ]
+      "enum" : [ "dynatrace", "mcpserver", "mcpserversplunk", "mcpservernewrelic", "gitlab", "github", "servicenow", "pagerduty", "azureidentity", "mcpserversigv4", "mcpservergrafana" ]
     },
     "ServiceDetails" : {
-      "description" : "Service-specific configuration details",
+      "description" : "Service-specific configuration details - MCPServerSigV4 supports in-place updates; GitLab (TokenValue), MCPServer (ApiKey or BearerToken credential rotation), MCPServerNewRelic (ApiKey rotation), and MCPServerGrafana (BearerToken rotation) support in-place credential rotation; all other service types and fields, including GitHub, require replacement when modified",
       "type" : "object",
       "oneOf" : [ {
         "properties" : {
@@ -59,11 +59,51 @@
         "additionalProperties" : false
       }, {
         "properties" : {
+          "GitHub" : {
+            "$ref" : "#/definitions/GitHubDetails"
+          }
+        },
+        "required" : [ "GitHub" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
           "ServiceNow" : {
             "$ref" : "#/definitions/ServiceNowServiceDetails"
           }
         },
         "required" : [ "ServiceNow" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "PagerDuty" : {
+            "$ref" : "#/definitions/PagerDutyDetails"
+          }
+        },
+        "required" : [ "PagerDuty" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "AzureIdentity" : {
+            "$ref" : "#/definitions/AzureIdentityServiceDetails"
+          }
+        },
+        "required" : [ "AzureIdentity" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "MCPServerSigV4" : {
+            "$ref" : "#/definitions/MCPServerSigV4Details"
+          }
+        },
+        "required" : [ "MCPServerSigV4" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "MCPServerGrafana" : {
+            "$ref" : "#/definitions/MCPServerGrafanaDetails"
+          }
+        },
+        "required" : [ "MCPServerGrafana" ],
         "additionalProperties" : false
       } ]
     },
@@ -118,6 +158,100 @@
       },
       "additionalProperties" : false
     },
+    "PagerDutyDetails" : {
+      "description" : "PagerDuty service configuration",
+      "type" : "object",
+      "properties" : {
+        "Scopes" : {
+          "description" : "PagerDuty scopes",
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "AuthorizationConfig" : {
+          "$ref" : "#/definitions/PagerDutyAuthorizationConfig"
+        }
+      },
+      "required" : [ "Scopes", "AuthorizationConfig" ],
+      "additionalProperties" : false
+    },
+    "PagerDutyAuthorizationConfig" : {
+      "description" : "PagerDuty OAuth authorization configuration",
+      "type" : "object",
+      "properties" : {
+        "OAuthClientCredentials" : {
+          "$ref" : "#/definitions/OAuthClientDetails"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "MCPServerSigV4Details" : {
+      "description" : "SigV4-authenticated MCP server configuration",
+      "type" : "object",
+      "properties" : {
+        "Name" : {
+          "description" : "MCP server name",
+          "type" : "string",
+          "pattern" : "^[a-zA-Z0-9_-]+$"
+        },
+        "Endpoint" : {
+          "description" : "MCP server endpoint URL",
+          "type" : "string",
+          "pattern" : "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:/.*)?$"
+        },
+        "Description" : {
+          "description" : "Optional description for the MCP server",
+          "type" : "string",
+          "maxLength" : 500
+        },
+        "AuthorizationConfig" : {
+          "$ref" : "#/definitions/MCPServerSigV4AuthorizationConfig"
+        }
+      },
+      "required" : [ "Name", "Endpoint", "AuthorizationConfig" ],
+      "additionalProperties" : false
+    },
+    "MCPServerSigV4AuthorizationConfig" : {
+      "description" : "SigV4 authorization configuration for MCP server",
+      "type" : "object",
+      "properties" : {
+        "Region" : {
+          "description" : "AWS region for SigV4 signing. Use '*' for SigV4a multi-region signing.",
+          "type" : "string",
+          "pattern" : "^(\\*|[a-z]{2,4}(-[a-z]+)+-\\d+)$"
+        },
+        "Service" : {
+          "description" : "AWS service name for SigV4 signing",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 100
+        },
+        "RoleArn" : {
+          "description" : "Deprecated - use McpRoleArn instead. IAM role ARN to assume for SigV4 signing. Set to an empty string to remove a previously configured role and make the server role-less (cross-account).",
+          "type" : "string",
+          "pattern" : "^$|^arn:aws:iam::\\d{12}:role/[a-zA-Z0-9+=,.@_/-]+$"
+        },
+        "McpRoleArn" : {
+          "description" : "IAM role ARN to assume for SigV4 signing. Optional - when omitted, credentials are resolved at runtime via a monitor account association.",
+          "type" : "string",
+          "pattern" : "^arn:aws:iam::\\d{12}:role/[a-zA-Z0-9+=,.@_/-]+$"
+        },
+        "CustomHeaders" : {
+          "description" : "Custom headers for the SigV4 MCP server",
+          "type" : "object",
+          "maxProperties" : 10,
+          "patternProperties" : {
+            "^[a-zA-Z0-9-_]+$" : {
+              "type" : "string"
+            }
+          },
+          "additionalProperties" : false
+        }
+      },
+      "required" : [ "Region", "Service" ],
+      "additionalProperties" : false
+    },
     "MCPServerDetails" : {
       "description" : "MCP server configuration",
       "type" : "object",
@@ -162,6 +296,14 @@
           }
         },
         "required" : [ "ApiKey" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "BearerToken" : {
+            "$ref" : "#/definitions/BearerTokenDetails"
+          }
+        },
+        "required" : [ "BearerToken" ],
         "additionalProperties" : false
       } ]
     },
@@ -231,7 +373,7 @@
         "TokenValue" : {
           "description" : "GitLab access token value",
           "type" : "string",
-          "pattern" : "^glpat-[a-zA-Z0-9._-]+$"
+          "pattern" : "^[a-zA-Z0-9._-]+$"
         },
         "GroupId" : {
           "description" : "Optional GitLab group ID for group-level access tokens",
@@ -239,6 +381,90 @@
         }
       },
       "required" : [ "TargetUrl", "TokenType", "TokenValue" ],
+      "additionalProperties" : false
+    },
+    "GitHubDetails" : {
+      "description" : "GitHub personal access token (PAT) service configuration. Exactly one of AppVerification or DirectAccess selects how the token is used",
+      "type" : "object",
+      "oneOf" : [ {
+        "properties" : {
+          "AppVerification" : {
+            "$ref" : "#/definitions/GitHubAppVerificationDetails"
+          }
+        },
+        "required" : [ "AppVerification" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "DirectAccess" : {
+            "$ref" : "#/definitions/GitHubPatDetails"
+          }
+        },
+        "required" : [ "DirectAccess" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "GitHubAppVerificationDetails" : {
+      "description" : "The token verifies an existing DevOps Agent GitHub App installation on github.com and is then discarded. Not supported for GitHub Enterprise Server",
+      "type" : "object",
+      "properties" : {
+        "TokenValue" : {
+          "description" : "GitHub personal access token (PAT) value. Accepts classic PATs (ghp_...), fine-grained PATs (github_pat_...), and GitHub Enterprise Server token formats",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 512,
+          "pattern" : "^[A-Za-z0-9_]+$"
+        },
+        "TargetUrl" : {
+          "description" : "GitHub instance URL. Omit for github.com. Provide the instance host for GitHub Enterprise Server or GitHub Enterprise Cloud with data residency (e.g. https://github.example.com)",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 2048,
+          "pattern" : "^https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(?::[0-9]{1,5})?/?$"
+        },
+        "OrganizationName" : {
+          "description" : "GitHub organization to scope the service to. The token must be an active member of the organization and only that organization's repositories are accessible. Omit to register the token's own user account",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 39,
+          "pattern" : "^[a-zA-Z0-9](?:-?[a-zA-Z0-9])*$"
+        },
+        "AppVariant" : {
+          "description" : "Permission variant of the DevOps Agent GitHub App that must already be installed on the organization or account",
+          "type" : "string",
+          "enum" : [ "READ_ONLY", "READ_WRITE", "CUSTOM_APP" ]
+        }
+      },
+      "required" : [ "TokenValue", "AppVariant" ],
+      "additionalProperties" : false
+    },
+    "GitHubPatDetails" : {
+      "description" : "The token is stored and used as the long-lived credential for GitHub API access",
+      "type" : "object",
+      "properties" : {
+        "TokenValue" : {
+          "description" : "GitHub personal access token (PAT) value. Accepts classic PATs (ghp_...), fine-grained PATs (github_pat_...), and GitHub Enterprise Server token formats",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 512,
+          "pattern" : "^[A-Za-z0-9_]+$"
+        },
+        "TargetUrl" : {
+          "description" : "GitHub instance URL. Omit for github.com. Provide the instance host for GitHub Enterprise Server or GitHub Enterprise Cloud with data residency (e.g. https://github.example.com)",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 2048,
+          "pattern" : "^https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(?::[0-9]{1,5})?/?$"
+        },
+        "OrganizationName" : {
+          "description" : "GitHub organization to scope the service to. The token must be an active member of the organization and only that organization's repositories are accessible. Omit to register the token's own user account",
+          "type" : "string",
+          "minLength" : 1,
+          "maxLength" : 39,
+          "pattern" : "^[a-zA-Z0-9](?:-?[a-zA-Z0-9])*$"
+        }
+      },
+      "required" : [ "TokenValue" ],
       "additionalProperties" : false
     },
     "OAuthClientDetails" : {
@@ -338,6 +564,45 @@
       "required" : [ "Name", "Endpoint", "AuthorizationConfig" ],
       "additionalProperties" : false
     },
+    "MCPServerGrafanaDetails" : {
+      "description" : "Grafana MCP server configuration",
+      "type" : "object",
+      "properties" : {
+        "Name" : {
+          "description" : "MCP server name",
+          "type" : "string",
+          "pattern" : "^[a-zA-Z0-9_-]+$"
+        },
+        "Endpoint" : {
+          "description" : "MCP server endpoint URL",
+          "type" : "string",
+          "pattern" : "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:/.*)?$"
+        },
+        "Description" : {
+          "description" : "Optional description for the MCP server",
+          "type" : "string",
+          "maxLength" : 500
+        },
+        "AuthorizationConfig" : {
+          "$ref" : "#/definitions/MCPServerGrafanaAuthorizationConfig"
+        }
+      },
+      "required" : [ "Name", "Endpoint", "AuthorizationConfig" ],
+      "additionalProperties" : false
+    },
+    "MCPServerGrafanaAuthorizationConfig" : {
+      "description" : "Grafana MCP server authorization configuration",
+      "type" : "object",
+      "oneOf" : [ {
+        "properties" : {
+          "BearerToken" : {
+            "$ref" : "#/definitions/BearerTokenDetails"
+          }
+        },
+        "required" : [ "BearerToken" ],
+        "additionalProperties" : false
+      } ]
+    },
     "NewRelicServiceDetails" : {
       "description" : "New Relic service configuration",
       "type" : "object",
@@ -407,6 +672,37 @@
       "required" : [ "ApiKey", "AccountId", "Region" ],
       "additionalProperties" : false
     },
+    "AzureIdentityServiceDetails" : {
+      "description" : "Azure Identity service configuration for federated identity",
+      "type" : "object",
+      "properties" : {
+        "TenantId" : {
+          "description" : "Azure AD tenant ID",
+          "type" : "string",
+          "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ClientId" : {
+          "description" : "Azure AD application client ID",
+          "type" : "string",
+          "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "WebIdentityRoleArn" : {
+          "description" : "ARN of the IAM role for web identity token exchange",
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "WebIdentityTokenAudiences" : {
+          "description" : "List of audiences for the web identity token",
+          "type" : "array",
+          "minItems" : 1,
+          "items" : {
+            "type" : "string"
+          }
+        }
+      },
+      "required" : [ "TenantId", "ClientId", "WebIdentityRoleArn", "WebIdentityTokenAudiences" ],
+      "additionalProperties" : false
+    },
     "AdditionalServiceDetails" : {
       "description" : "Additional details specific to the service type returned after registration",
       "type" : "object",
@@ -425,6 +721,14 @@
           }
         },
         "required" : [ "GitLab" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "GitHub" : {
+            "$ref" : "#/definitions/RegisteredGitHubServiceDetails"
+          }
+        },
+        "required" : [ "GitHub" ],
         "additionalProperties" : false
       }, {
         "properties" : {
@@ -458,6 +762,38 @@
         },
         "required" : [ "ServiceNow" ],
         "additionalProperties" : false
+      }, {
+        "properties" : {
+          "PagerDuty" : {
+            "$ref" : "#/definitions/RegisteredPagerDutyDetails"
+          }
+        },
+        "required" : [ "PagerDuty" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "AzureIdentity" : {
+            "$ref" : "#/definitions/RegisteredAzureIdentityDetails"
+          }
+        },
+        "required" : [ "AzureIdentity" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "MCPServerSigV4" : {
+            "$ref" : "#/definitions/RegisteredMCPServerSigV4Details"
+          }
+        },
+        "required" : [ "MCPServerSigV4" ],
+        "additionalProperties" : false
+      }, {
+        "properties" : {
+          "MCPServerGrafana" : {
+            "$ref" : "#/definitions/RegisteredMCPServerGrafanaDetails"
+          }
+        },
+        "required" : [ "MCPServerGrafana" ],
+        "additionalProperties" : false
       } ]
     },
     "RegisteredMCPServerDetails" : {
@@ -487,6 +823,31 @@
         }
       },
       "required" : [ "Name", "Endpoint", "AuthorizationMethod" ],
+      "additionalProperties" : false
+    },
+    "RegisteredMCPServerGrafanaDetails" : {
+      "description" : "Grafana MCP server details returned after registration",
+      "type" : "object",
+      "properties" : {
+        "Name" : {
+          "description" : "MCP server name",
+          "type" : "string"
+        },
+        "Endpoint" : {
+          "description" : "MCP server endpoint URL",
+          "type" : "string"
+        },
+        "AuthorizationMethod" : {
+          "description" : "MCP server authorization method",
+          "type" : "string",
+          "enum" : [ "bearer-token" ]
+        },
+        "Description" : {
+          "description" : "Optional description for the MCP server",
+          "type" : "string"
+        }
+      },
+      "required" : [ "Endpoint", "AuthorizationMethod" ],
       "additionalProperties" : false
     },
     "RegisteredNewRelicDetails" : {
@@ -531,6 +892,42 @@
       "required" : [ "TargetUrl", "TokenType" ],
       "additionalProperties" : false
     },
+    "RegisteredGitHubServiceDetails" : {
+      "description" : "GitHub service details returned after registration",
+      "type" : "object",
+      "properties" : {
+        "Owner" : {
+          "description" : "The GitHub repository owner name derived from the token",
+          "type" : "string"
+        },
+        "OwnerType" : {
+          "description" : "Type of repository owner",
+          "type" : "string",
+          "enum" : [ "organization", "user" ]
+        },
+        "TargetUrl" : {
+          "description" : "GitHub instance URL (absent for github.com)",
+          "type" : "string"
+        },
+        "AppVariant" : {
+          "description" : "The GitHub App variant the service was registered with",
+          "type" : "string",
+          "enum" : [ "READ_ONLY", "READ_WRITE", "CUSTOM_APP" ]
+        },
+        "HostingType" : {
+          "description" : "The GitHub hosting type the service was registered with",
+          "type" : "string",
+          "enum" : [ "SAAS", "SELF_MANAGED", "DEDICATED" ]
+        },
+        "AuthMode" : {
+          "description" : "How the service authenticates against the GitHub API: app after AppVerification, pat after DirectAccess",
+          "type" : "string",
+          "enum" : [ "app", "pat" ]
+        }
+      },
+      "required" : [ "Owner", "OwnerType" ],
+      "additionalProperties" : false
+    },
     "RegisteredDynatraceDetails" : {
       "description" : "Dynatrace service details returned after registration",
       "type" : "object",
@@ -553,6 +950,97 @@
         }
       },
       "required" : [ "InstanceUrl" ],
+      "additionalProperties" : false
+    },
+    "RegisteredPagerDutyDetails" : {
+      "description" : "PagerDuty service details returned after registration",
+      "type" : "object",
+      "properties" : {
+        "Scopes" : {
+          "description" : "The scopes assigned to the service",
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        }
+      },
+      "required" : [ "Scopes" ],
+      "additionalProperties" : false
+    },
+    "RegisteredAzureIdentityDetails" : {
+      "description" : "Azure Identity service details returned after registration",
+      "type" : "object",
+      "properties" : {
+        "TenantId" : {
+          "description" : "Azure AD tenant ID",
+          "type" : "string",
+          "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ClientId" : {
+          "description" : "Azure AD application client ID",
+          "type" : "string",
+          "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "WebIdentityRoleArn" : {
+          "description" : "ARN of the IAM role for web identity token exchange",
+          "type" : "string",
+          "pattern" : "^arn:aws[a-zA-Z-]*:iam::[0-9]{12}:role/.+$"
+        },
+        "WebIdentityTokenAudiences" : {
+          "description" : "List of audiences for the web identity token",
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        }
+      },
+      "required" : [ "TenantId", "ClientId", "WebIdentityRoleArn", "WebIdentityTokenAudiences" ],
+      "additionalProperties" : false
+    },
+    "RegisteredMCPServerSigV4Details" : {
+      "description" : "SigV4-authenticated MCP server details returned after registration",
+      "type" : "object",
+      "properties" : {
+        "Name" : {
+          "description" : "The MCP server name",
+          "type" : "string"
+        },
+        "Endpoint" : {
+          "description" : "The MCP server endpoint URL",
+          "type" : "string"
+        },
+        "Description" : {
+          "description" : "Optional description for the MCP server",
+          "type" : "string"
+        },
+        "Region" : {
+          "description" : "AWS region for SigV4 signing",
+          "type" : "string"
+        },
+        "Service" : {
+          "description" : "AWS service name for SigV4 signing",
+          "type" : "string"
+        },
+        "RoleArn" : {
+          "description" : "Deprecated - use McpRoleArn instead. IAM role ARN for SigV4 signing",
+          "type" : "string"
+        },
+        "McpRoleArn" : {
+          "description" : "IAM role ARN for SigV4 signing. Absent when no dedicated role is configured.",
+          "type" : "string"
+        },
+        "CustomHeaders" : {
+          "description" : "Custom headers for the SigV4 MCP server",
+          "type" : "object",
+          "patternProperties" : {
+            "^[a-zA-Z0-9-_]+$" : {
+              "type" : "string"
+            }
+          },
+          "additionalProperties" : false
+        }
+      },
+      "required" : [ "Name", "Endpoint", "Region", "Service", "RoleArn" ],
       "additionalProperties" : false
     },
     "Tag" : {
@@ -585,6 +1073,13 @@
       "description" : "The type of service being registered",
       "$ref" : "#/definitions/ServiceType"
     },
+    "Name" : {
+      "description" : "The display name for the service registration.",
+      "type" : "string",
+      "minLength" : 1,
+      "maxLength" : 255,
+      "pattern" : "^[\\p{L}\\p{N} _-]+$"
+    },
     "ServiceDetails" : {
       "description" : "Service-specific configuration details for create operation",
       "$ref" : "#/definitions/ServiceDetails"
@@ -593,7 +1088,12 @@
       "description" : "List of accessible resources for this service",
       "type" : "array",
       "items" : {
-        "type" : "object"
+        "type" : "object",
+        "patternProperties" : {
+          ".*" : {
+            "type" : "string"
+          }
+        }
       }
     },
     "AdditionalServiceDetails" : {
@@ -605,6 +1105,27 @@
       "type" : "string",
       "minLength" : 1,
       "maxLength" : 2048
+    },
+    "PrivateConnectionName" : {
+      "description" : "The name of the private connection to use for VPC connectivity.",
+      "type" : "string",
+      "minLength" : 3,
+      "maxLength" : 30,
+      "pattern" : "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "TargetUrlPrivateConnectionName" : {
+      "description" : "The name of the private connection to use for API calls (target URL) only. Cannot be specified when PrivateConnectionName is provided.",
+      "type" : "string",
+      "minLength" : 3,
+      "maxLength" : 30,
+      "pattern" : "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "ExchangeUrlPrivateConnectionName" : {
+      "description" : "The name of the private connection to use for OAuth token exchange requests only. Cannot be specified when PrivateConnectionName is provided.",
+      "type" : "string",
+      "minLength" : 3,
+      "maxLength" : 30,
+      "pattern" : "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
     },
     "Arn" : {
       "description" : "The Amazon Resource Name (ARN) of the Service.",
@@ -631,18 +1152,18 @@
   },
   "required" : [ "ServiceType" ],
   "readOnlyProperties" : [ "/properties/ServiceId", "/properties/AccessibleResources", "/properties/AdditionalServiceDetails", "/properties/Arn" ],
-  "writeOnlyProperties" : [ "/properties/ServiceDetails" ],
-  "createOnlyProperties" : [ "/properties/ServiceType", "/properties/ServiceDetails", "/properties/KmsKeyArn" ],
+  "writeOnlyProperties" : [ "/properties/ServiceDetails", "/properties/TargetUrlPrivateConnectionName", "/properties/ExchangeUrlPrivateConnectionName" ],
+  "createOnlyProperties" : [ "/properties/ServiceType", "/properties/ServiceDetails/Dynatrace", "/properties/ServiceDetails/GitHub", "/properties/ServiceDetails/MCPServerSplunk", "/properties/ServiceDetails/ServiceNow", "/properties/ServiceDetails/PagerDuty", "/properties/ServiceDetails/AzureIdentity", "/properties/KmsKeyArn", "/properties/PrivateConnectionName", "/properties/TargetUrlPrivateConnectionName", "/properties/ExchangeUrlPrivateConnectionName" ],
   "primaryIdentifier" : [ "/properties/ServiceId" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "aidevops:RegisterService", "aidevops:GetService", "aidevops:TagResource", "aidevops:ListTagsForResource", "iam:CreateServiceLinkedRole", "kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey", "kms:GenerateDataKeyPair", "kms:GenerateDataKeyPairWithoutPlaintext", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncryptFrom", "kms:ReEncryptTo" ]
+      "permissions" : [ "aidevops:RegisterService", "aidevops:GetService", "aidevops:TagResource", "aidevops:ListTagsForResource", "iam:CreateServiceLinkedRole", "iam:PassRole", "kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey", "kms:GenerateDataKeyPair", "kms:GenerateDataKeyPairWithoutPlaintext", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncryptFrom", "kms:ReEncryptTo" ]
     },
     "read" : {
       "permissions" : [ "aidevops:GetService", "aidevops:ListTagsForResource" ]
     },
     "update" : {
-      "permissions" : [ "aidevops:GetService", "aidevops:TagResource", "aidevops:UntagResource", "aidevops:ListTagsForResource" ]
+      "permissions" : [ "aidevops:UpdateService", "aidevops:GetService", "aidevops:TagResource", "aidevops:UntagResource", "aidevops:ListTagsForResource", "iam:PassRole", "kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey", "kms:GenerateDataKeyPair", "kms:GenerateDataKeyPairWithoutPlaintext", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncryptFrom", "kms:ReEncryptTo" ]
     },
     "delete" : {
       "permissions" : [ "aidevops:DeregisterService", "aidevops:GetService" ]

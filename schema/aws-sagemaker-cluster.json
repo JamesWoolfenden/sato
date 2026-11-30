@@ -5,8 +5,14 @@
     "tagOnCreate" : true,
     "tagUpdatable" : true,
     "tagProperty" : "/properties/Tags",
-    "cloudFormationSystemTags" : false
+    "cloudFormationSystemTags" : true
   },
+  "typeName" : "AWS::SageMaker::Cluster",
+  "readOnlyProperties" : [ "/properties/ClusterArn", "/properties/CreationTime", "/properties/ClusterStatus", "/properties/FailureMessage", "/properties/InstanceGroups/*/CurrentCount", "/properties/RestrictedInstanceGroups/*/CurrentCount", "/properties/InstanceGroups/*/AutoPatchConfig/PatchSchedule/NextPatchDate" ],
+  "description" : "Resource Type definition for AWS::SageMaker::Cluster",
+  "createOnlyProperties" : [ "/properties/ClusterName", "/properties/VpcConfig", "/properties/Orchestrator/Eks" ],
+  "primaryIdentifier" : [ "/properties/ClusterArn" ],
+  "required" : [ ],
   "handlers" : {
     "read" : {
       "permissions" : [ "sagemaker:DescribeCluster", "sagemaker:ListTags" ]
@@ -27,13 +33,8 @@
       "timeoutInMinutes" : 720
     }
   },
-  "typeName" : "AWS::SageMaker::Cluster",
-  "readOnlyProperties" : [ "/properties/ClusterArn", "/properties/CreationTime", "/properties/ClusterStatus", "/properties/FailureMessage", "/properties/InstanceGroups/*/CurrentCount", "/properties/RestrictedInstanceGroups/*/CurrentCount" ],
-  "description" : "Resource Type definition for AWS::SageMaker::Cluster",
   "additionalIdentifiers" : [ [ "/properties/ClusterName" ] ],
-  "createOnlyProperties" : [ "/properties/ClusterName", "/properties/VpcConfig", "/properties/Orchestrator/Eks", "/properties/InstanceGroups/*/OverrideVpcConfig", "/properties/InstanceGroups/*/ExecutionRole", "/properties/InstanceGroups/*/InstanceGroupName", "/properties/InstanceGroups/*/InstanceType", "/properties/InstanceGroups/*/ThreadsPerCore", "/properties/RestrictedInstanceGroups/*/OverrideVpcConfig", "/properties/RestrictedInstanceGroups/*/ExecutionRole", "/properties/RestrictedInstanceGroups/*/InstanceGroupName", "/properties/RestrictedInstanceGroups/*/InstanceType", "/properties/RestrictedInstanceGroups/*/ThreadsPerCore" ],
   "additionalProperties" : false,
-  "primaryIdentifier" : [ "/properties/ClusterArn" ],
   "definitions" : {
     "ClusterOrchestratorEksConfig" : {
       "description" : "Specifies parameter(s) related to EKS as orchestrator, e.g. the EKS cluster nodes will attach to,",
@@ -46,6 +47,42 @@
         }
       },
       "required" : [ "ClusterArn" ]
+    },
+    "ClusterAccountingDatabase" : {
+      "description" : "External MySQL-compatible accounting database that a Slurm cluster's slurmdbd connects to. Database credentials are supplied out-of-band through the referenced Secrets Manager secret. Supported only with Continuous node provisioning.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "SecretArn" : {
+          "minLength" : 20,
+          "description" : "ARN of the Secrets Manager secret holding the database credentials.",
+          "type" : "string",
+          "maxLength" : 2048
+        },
+        "Endpoint" : {
+          "minLength" : 1,
+          "pattern" : "^(?=.{1,255}$)([a-zA-Z0-9]([a-zA-Z0-9\\-]{0,61}[a-zA-Z0-9])?)(\\.[a-zA-Z0-9]([a-zA-Z0-9\\-]{0,61}[a-zA-Z0-9])?)*$",
+          "description" : "Hostname or endpoint of the accounting database, such as an RDS endpoint.",
+          "type" : "string",
+          "maxLength" : 255
+        },
+        "Port" : {
+          "default" : 3306,
+          "description" : "TCP port of the accounting database. Defaults to 3306 when omitted.",
+          "maximum" : 65535,
+          "type" : "integer",
+          "minimum" : 1
+        },
+        "Name" : {
+          "default" : "slurm_acct_db",
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9$_]+$",
+          "description" : "Name of the accounting database schema. Defaults to slurm_acct_db when omitted.",
+          "type" : "string",
+          "maxLength" : 64
+        }
+      },
+      "required" : [ "Endpoint", "SecretArn" ]
     },
     "RollingUpdatePolicy" : {
       "description" : "The policy that SageMaker uses when updating the AMI versions of the cluster.",
@@ -147,6 +184,17 @@
       },
       "required" : [ "SecurityGroupIds", "Subnets" ]
     },
+    "PatchSchedule" : {
+      "description" : "The schedule configuration for automatic patching.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "NextPatchDate" : {
+          "description" : "The date and time of the next scheduled patch, set by the system when a patch AMI is detected.",
+          "type" : "string"
+        }
+      }
+    },
     "ClusterKubernetesTaint" : {
       "description" : "A Kubernetes taint to apply to cluster nodes.",
       "additionalProperties" : false,
@@ -218,7 +266,7 @@
           "$ref" : "#/definitions/ExecutionRole"
         }
       },
-      "required" : [ "ExecutionRole", "InstanceCount", "InstanceGroupName", "InstanceType", "EnvironmentConfig" ]
+      "required" : [ "ExecutionRole", "InstanceCount", "InstanceGroupName", "InstanceType" ]
     },
     "AutoRollbackConfiguration" : {
       "description" : "An array that contains the alarms that SageMaker monitors to know whether to roll back the AMI update.",
@@ -227,6 +275,17 @@
       "items" : {
         "$ref" : "#/definitions/AlarmDetails"
       }
+    },
+    "RestrictedInstanceGroupsConfig" : {
+      "description" : "The cluster-level configuration for restricted instance groups, including shared environment settings for inter-RIG communication and FSx Lustre sharing.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "SharedEnvironmentConfig" : {
+          "$ref" : "#/definitions/SharedEnvironmentConfig"
+        }
+      },
+      "required" : [ "SharedEnvironmentConfig" ]
     },
     "ClusterCapacityRequirements" : {
       "description" : "Specifies the capacity requirements configuration for an instance group",
@@ -304,6 +363,25 @@
       "description" : "The instance type of the instance group of a SageMaker HyperPod cluster.",
       "type" : "string"
     },
+    "AutoPatchConfig" : {
+      "description" : "The configuration for automatic patching of the instance group. Enables workload-aware, patch-level AMI updates.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "PatchingStrategy" : {
+          "description" : "The patching strategy that determines when and how instances are patched. WhenIdle patches instances as they become idle. WhenAllIdle patches all instances when they are all idle.",
+          "type" : "string",
+          "enum" : [ "WhenIdle", "WhenAllIdle" ]
+        },
+        "PatchSchedule" : {
+          "$ref" : "#/definitions/PatchSchedule"
+        },
+        "DeploymentConfig" : {
+          "$ref" : "#/definitions/DeploymentConfig"
+        }
+      },
+      "required" : [ "PatchingStrategy" ]
+    },
     "ClusterOrchestratorSlurmConfig" : {
       "description" : "Specifies parameter(s) related to Slurm as orchestrator.",
       "additionalProperties" : false,
@@ -313,6 +391,9 @@
           "description" : "The strategy for managing Slurm configuration on the cluster.",
           "type" : "string",
           "enum" : [ "Overwrite", "Managed", "Merge" ]
+        },
+        "AccountingDatabase" : {
+          "$ref" : "#/definitions/ClusterAccountingDatabase"
         }
       }
     },
@@ -326,7 +407,23 @@
     "DeepHealthCheckType" : {
       "description" : "The type of deep health check(s) to be performed on the instances in the SageMaker HyperPod cluster instance group.",
       "type" : "string",
-      "enum" : [ "InstanceStress", "InstanceConnectivity" ]
+      "enum" : [ "InstanceStress", "InstanceConnectivity", "MultiNodeTrainingValidation" ]
+    },
+    "SharedEnvironmentConfig" : {
+      "description" : "The shared environment configuration for restricted instance groups that use cluster-level shared FSx Lustre storage.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "FSxLustreDeletionPolicy" : {
+          "description" : "The deletion policy for the shared FSx Lustre file system. Keep retains the FSx when RIGs are deleted. DeleteIfNotUsed deletes the FSx when no RIGs reference it.",
+          "type" : "string",
+          "enum" : [ "Keep", "DeleteIfNotUsed" ]
+        },
+        "FSxLustreConfig" : {
+          "$ref" : "#/definitions/FSxLustreConfig"
+        }
+      },
+      "required" : [ "FSxLustreDeletionPolicy" ]
     },
     "ClusterSlurmConfig" : {
       "description" : "Slurm configuration for the instance group.",
@@ -451,6 +548,19 @@
         }
       }
     },
+    "ClusterNetworkInterface" : {
+      "description" : "Specifies the network interface configuration for the instance group.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "InterfaceType" : {
+          "description" : "The type of network interface.",
+          "type" : "string",
+          "enum" : [ "efa", "efa-only" ]
+        }
+      },
+      "required" : [ "InterfaceType" ]
+    },
     "ClusterLifeCycleConfig" : {
       "description" : "The lifecycle configuration for a SageMaker HyperPod cluster. When omitted, the instance group uses Bootstrap mode. When provided with SourceS3Uri and OnCreate, uses Customer Managed mode. When provided with SourceS3Uri and OnInitComplete, uses Extended mode.",
       "additionalProperties" : false,
@@ -537,6 +647,9 @@
         "KubernetesConfig" : {
           "$ref" : "#/definitions/ClusterKubernetesConfig"
         },
+        "NetworkInterface" : {
+          "$ref" : "#/definitions/ClusterNetworkInterface"
+        },
         "LifeCycleConfig" : {
           "$ref" : "#/definitions/ClusterLifeCycleConfig"
         },
@@ -575,8 +688,21 @@
         "ScheduledUpdateConfig" : {
           "$ref" : "#/definitions/ScheduledUpdateConfig"
         },
+        "InstanceRequirements" : {
+          "$ref" : "#/definitions/InstanceRequirements"
+        },
         "InstanceType" : {
           "$ref" : "#/definitions/InstanceType"
+        },
+        "AutoPatchConfig" : {
+          "$ref" : "#/definitions/AutoPatchConfig"
+        },
+        "ImageReleaseVersion" : {
+          "minLength" : 5,
+          "pattern" : "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description" : "The version of the HyperPod-managed AMI for the instance group, in semantic version format MAJOR.MINOR.PATCH (for example, 1.2.3). Supported only for EKS-orchestrated clusters. If omitted at creation, the latest available version is used (or the version of an existing same-architecture instance group when adding a group). Changing this value on an existing instance group triggers a software update via UpdateClusterSoftware. Automatic patching (AutoPatchConfig) and out-of-band software updates can advance the running version past this value; CloudFormation does not revert such changes and may report the property as drifted. Only an explicit change to this value in the template triggers an update.",
+          "type" : "string",
+          "maxLength" : 64
         },
         "ExecutionRole" : {
           "$ref" : "#/definitions/ExecutionRole"
@@ -587,7 +713,7 @@
           "minimum" : 0
         }
       },
-      "required" : [ "ExecutionRole", "InstanceCount", "InstanceGroupName", "InstanceType" ]
+      "required" : [ "ExecutionRole", "InstanceCount", "InstanceGroupName" ]
     },
     "ClusterAutoScalingConfig" : {
       "description" : "Configuration for cluster auto-scaling",
@@ -634,6 +760,24 @@
       "items" : {
         "$ref" : "#/definitions/ClusterInstanceStorageConfig"
       }
+    },
+    "InstanceRequirements" : {
+      "description" : "The instance requirements for the instance group. Specifies a list of instance types that can be used.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "InstanceTypes" : {
+          "minItems" : 1,
+          "maxItems" : 20,
+          "description" : "A list of instance types that can be used for this instance group.",
+          "insertionOrder" : true,
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/InstanceType"
+          }
+        }
+      },
+      "required" : [ "InstanceTypes" ]
     },
     "Tag" : {
       "description" : "A key-value pair to associate with a resource.",
@@ -714,7 +858,6 @@
       "required" : [ "SizeInGiB", "PerUnitStorageThroughput" ]
     }
   },
-  "required" : [ ],
   "properties" : {
     "ClusterArn" : {
       "pattern" : "^arn:aws[a-z\\-]*:sagemaker:[a-z0-9\\-]*:[0-9]{12}:cluster/[a-z0-9]{12}$",
@@ -745,6 +888,9 @@
       "description" : "The cluster role for the autoscaler to assume.",
       "type" : "string",
       "maxLength" : 2048
+    },
+    "RestrictedInstanceGroupsConfig" : {
+      "$ref" : "#/definitions/RestrictedInstanceGroupsConfig"
     },
     "NodeProvisioningMode" : {
       "description" : "Determines the scaling strategy for the SageMaker HyperPod cluster. When set to 'Continuous', enables continuous scaling which dynamically manages node provisioning. If the parameter is omitted, uses the standard scaling approach in previous release.",

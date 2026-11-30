@@ -37,7 +37,7 @@
   "readOnlyProperties" : [ "/properties/Id" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "lambda:AddLayerVersionPermission" ]
+      "permissions" : [ "lambda:AddLayerVersionPermission", "lambda:GetLayerVersionPolicy" ]
     },
     "read" : {
       "permissions" : [ "lambda:GetLayerVersionPolicy" ]
@@ -46,7 +46,15 @@
       "permissions" : [ "lambda:GetLayerVersionPolicy", "lambda:RemoveLayerVersionPermission" ]
     },
     "list" : {
-      "permissions" : [ "lambda:GetLayerVersionPolicy" ]
+      "permissions" : [ "lambda:GetLayerVersionPolicy" ],
+      "handlerSchema" : {
+        "properties" : {
+          "LayerVersionArn" : {
+            "$ref" : "resource-schema.json#/properties/LayerVersionArn"
+          }
+        },
+        "required" : [ "LayerVersionArn" ]
+      }
     }
   },
   "propertyTransform" : {

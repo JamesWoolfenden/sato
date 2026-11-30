@@ -58,6 +58,72 @@
       "additionalProperties" : false,
       "description" : "Browser signing configuration"
     },
+    "CertificateLocation" : {
+      "type" : "object",
+      "properties" : {
+        "SecretArn" : {
+          "type" : "string",
+          "pattern" : "^arn:(aws(?:-cn|-us-gov|-iso(?:-[bef])?)?):secretsmanager:[a-z0-9-]+:\\d{12}:secret:[a-zA-Z0-9/_+=.@-]+$",
+          "description" : "Secrets Manager secret ARN."
+        }
+      },
+      "required" : [ "SecretArn" ],
+      "additionalProperties" : false,
+      "description" : "Certificate location in Secrets Manager."
+    },
+    "Certificate" : {
+      "type" : "object",
+      "properties" : {
+        "CertificateLocation" : {
+          "$ref" : "#/definitions/CertificateLocation",
+          "description" : "Certificate location in Secrets Manager."
+        }
+      },
+      "required" : [ "CertificateLocation" ],
+      "additionalProperties" : false,
+      "description" : "A root CA certificate configuration."
+    },
+    "CertificateList" : {
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/Certificate"
+      },
+      "insertionOrder" : false,
+      "minItems" : 0,
+      "maxItems" : 10,
+      "description" : "List of root CA certificates."
+    },
+    "BrowserEnterprisePolicyType" : {
+      "type" : "string",
+      "enum" : [ "MANAGED", "RECOMMENDED" ],
+      "description" : "The type of browser enterprise policy."
+    },
+    "BrowserEnterprisePolicy" : {
+      "type" : "object",
+      "properties" : {
+        "Location" : {
+          "$ref" : "#/definitions/S3Location",
+          "description" : "The S3 location of the enterprise policy file."
+        },
+        "Type" : {
+          "$ref" : "#/definitions/BrowserEnterprisePolicyType",
+          "description" : "The type of browser enterprise policy."
+        }
+      },
+      "required" : [ "Location", "Type" ],
+      "additionalProperties" : false,
+      "description" : "Browser enterprise policy configuration."
+    },
+    "BrowserEnterprisePolicies" : {
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/BrowserEnterprisePolicy"
+      },
+      "insertionOrder" : false,
+      "minItems" : 0,
+      "maxItems" : 10,
+      "description" : "List of browser enterprise policies."
+    },
     "S3Location" : {
       "type" : "object",
       "properties" : {
@@ -210,6 +276,14 @@
       "$ref" : "#/definitions/BrowserSigning",
       "description" : "Browser signing configuration."
     },
+    "Certificates" : {
+      "$ref" : "#/definitions/CertificateList",
+      "description" : "List of root CA certificates in PEM format."
+    },
+    "EnterprisePolicies" : {
+      "$ref" : "#/definitions/BrowserEnterprisePolicies",
+      "description" : "A list of enterprise policy files for the browser."
+    },
     "ExecutionRoleArn" : {
       "$ref" : "#/definitions/RoleArn",
       "description" : "The Amazon Resource Name (ARN) of the IAM role that the browser uses to access resources."
@@ -241,10 +315,10 @@
   "readOnlyProperties" : [ "/properties/BrowserId", "/properties/BrowserArn", "/properties/Status", "/properties/FailureReason", "/properties/CreatedAt", "/properties/LastUpdatedAt" ],
   "primaryIdentifier" : [ "/properties/BrowserId" ],
   "additionalIdentifiers" : [ [ "/properties/BrowserArn" ] ],
-  "createOnlyProperties" : [ "/properties/Name", "/properties/Description", "/properties/NetworkConfiguration", "/properties/RecordingConfig", "/properties/BrowserSigning", "/properties/ExecutionRoleArn" ],
+  "createOnlyProperties" : [ "/properties/Name", "/properties/Description", "/properties/NetworkConfiguration", "/properties/RecordingConfig", "/properties/BrowserSigning", "/properties/Certificates", "/properties/EnterprisePolicies", "/properties/ExecutionRoleArn" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "bedrock-agentcore:CreateBrowser", "bedrock-agentcore:GetBrowser", "bedrock-agentcore:TagResource", "bedrock-agentcore:ListTagsForResource", "iam:CreateServiceLinkedRole", "iam:PassRole" ]
+      "permissions" : [ "bedrock-agentcore:CreateBrowser", "bedrock-agentcore:GetBrowser", "bedrock-agentcore:TagResource", "bedrock-agentcore:ListTagsForResource", "iam:CreateServiceLinkedRole", "iam:PassRole", "secretsmanager:GetSecretValue" ]
     },
     "read" : {
       "permissions" : [ "bedrock-agentcore:GetBrowser", "bedrock-agentcore:ListTagsForResource" ]
@@ -260,7 +334,7 @@
     }
   },
   "tagging" : {
-    "cloudFormationSystemTags" : false,
+    "cloudFormationSystemTags" : true,
     "tagOnCreate" : true,
     "tagProperty" : "/properties/Tags",
     "tagUpdatable" : true,

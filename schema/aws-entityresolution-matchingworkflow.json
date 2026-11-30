@@ -30,10 +30,12 @@
       "pattern" : "^arn:(aws|aws-us-gov|aws-cn):kms:.*:[0-9]+:.*$"
     },
     "CustomerProfilesDomainArn" : {
+      "description" : "The Amazon Resource Name (ARN) of the Customer Profiles domain",
       "type" : "string",
       "pattern" : "^arn:(aws|aws-us-gov|aws-cn):profile:[a-z]{2}-[a-z]{1,10}-[0-9]:[0-9]{12}:(domains/[a-zA-Z_0-9-]{1,255})$"
     },
     "CustomerProfilesObjectTypeArn" : {
+      "description" : "The Amazon Resource Name (ARN) of the Customer Profiles object type",
       "type" : "string",
       "pattern" : "^arn:(aws|aws-us-gov|aws-cn):profile:[a-z]{2}-[a-z]{1,10}-[0-9]:[0-9]{12}:(domains/[a-zA-Z_0-9-]{1,255}/object-types/[a-zA-Z_0-9-]{1,255})$"
     },
@@ -130,6 +132,10 @@
         },
         "ProviderProperties" : {
           "$ref" : "#/definitions/ProviderProperties"
+        },
+        "EnableRealTimeMatching" : {
+          "type" : "boolean",
+          "description" : "Enables the workflow to use real-time matching. Can only be set on creation for RULE_MATCHING workflows that define RuleConditionProperties."
         }
       },
       "additionalProperties" : false
@@ -180,6 +186,9 @@
           "items" : {
             "$ref" : "#/definitions/RuleCondition"
           }
+        },
+        "MatchingConfig" : {
+          "$ref" : "#/definitions/MatchingConfig"
         }
       },
       "required" : [ "Rules" ],
@@ -193,6 +202,17 @@
         },
         "Condition" : {
           "type" : "string"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "MatchingConfig" : {
+      "type" : "object",
+      "description" : "Configuration for matching behavior within rule condition properties",
+      "properties" : {
+        "EnableTransitiveMatching" : {
+          "type" : "boolean",
+          "description" : "Enables transitive matching to process records across all rule levels and connect unmatched records to existing match groups"
         }
       },
       "additionalProperties" : false
@@ -256,6 +276,7 @@
     },
     "CustomerProfilesIntegrationConfig" : {
       "type" : "object",
+      "description" : "The Customer Profiles integration configuration for the output source",
       "properties" : {
         "DomainArn" : {
           "$ref" : "#/definitions/CustomerProfilesDomainArn"
@@ -345,7 +366,7 @@
       "$ref" : "#/definitions/IncrementalRunConfig"
     }
   },
-  "createOnlyProperties" : [ "/properties/WorkflowName" ],
+  "createOnlyProperties" : [ "/properties/WorkflowName", "/properties/ResolutionTechniques/EnableRealTimeMatching" ],
   "readOnlyProperties" : [ "/properties/WorkflowArn", "/properties/UpdatedAt", "/properties/CreatedAt" ],
   "primaryIdentifier" : [ "/properties/WorkflowName" ],
   "tagging" : {

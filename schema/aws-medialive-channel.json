@@ -159,6 +159,27 @@
         }
       }
     },
+    "H264H265FilterSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "TemporalFilterSettings" : {
+          "$ref" : "#/definitions/TemporalFilterSettings"
+        },
+        "AutoFilterSettings" : {
+          "$ref" : "#/definitions/AutoFilterSettings"
+        },
+        "NoneFilterSettings" : {
+          "$ref" : "#/definitions/NoneFilterSettings"
+        },
+        "PerceptualFilterSettings" : {
+          "$ref" : "#/definitions/PerceptualFilterSettings"
+        },
+        "BandwidthReductionFilterSettings" : {
+          "$ref" : "#/definitions/BandwidthReductionFilterSettings"
+        }
+      }
+    },
     "AudioDolbyEDecode" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -185,7 +206,7 @@
           "$ref" : "#/definitions/Eac3AtmosSettings"
         },
         "PassThroughSettings" : {
-          "$ref" : "#/definitions/PassThroughSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "WavSettings" : {
           "$ref" : "#/definitions/WavSettings"
@@ -230,10 +251,6 @@
           "type" : "string"
         }
       }
-    },
-    "Scte20PlusEmbeddedDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
     },
     "H264Settings" : {
       "type" : "object",
@@ -300,10 +317,13 @@
           "type" : "string"
         },
         "FilterSettings" : {
-          "$ref" : "#/definitions/H264FilterSettings"
+          "$ref" : "#/definitions/H264H265FilterSettings"
         },
         "MinQp" : {
           "type" : "integer"
+        },
+        "AllowExplicitWeightedPrediction" : {
+          "type" : "string"
         },
         "ColorSpaceSettings" : {
           "$ref" : "#/definitions/H264ColorSpaceSettings"
@@ -373,14 +393,6 @@
         }
       }
     },
-    "FrameCaptureHlsSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
-    "RawSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "KeyProviderSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -390,14 +402,9 @@
         }
       }
     },
-    "UdpContainerSettings" : {
+    "EmptyConfigurationSettings" : {
       "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "M2tsSettings" : {
-          "$ref" : "#/definitions/M2tsSettings"
-        }
-      }
+      "additionalProperties" : false
     },
     "BandwidthReductionFilterSettings" : {
       "type" : "object",
@@ -408,15 +415,6 @@
         },
         "Strength" : {
           "type" : "string"
-        }
-      }
-    },
-    "MediaPackageAdditionalDestinations" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "Destination" : {
-          "$ref" : "#/definitions/OutputLocationRef"
         }
       }
     },
@@ -431,10 +429,6 @@
           "type" : "string"
         }
       }
-    },
-    "MultiplexGroupSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
     },
     "SrtGroupSettings" : {
       "type" : "object",
@@ -457,15 +451,6 @@
         },
         "RolloverInterval" : {
           "type" : "integer"
-        }
-      }
-    },
-    "ArchiveS3Settings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "CannedAcl" : {
-          "type" : "string"
         }
       }
     },
@@ -534,6 +519,9 @@
             "$ref" : "#/definitions/CmafIngestCaptionLanguageMapping"
           }
         },
+        "WatermarkingSettings" : {
+          "$ref" : "#/definitions/CmafIngestWatermarkingSettings"
+        },
         "SegmentLengthUnits" : {
           "type" : "string"
         },
@@ -567,22 +555,18 @@
         }
       }
     },
-    "AribDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "CaptionSelectorSettings" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
         "DvbSubSourceSettings" : {
-          "$ref" : "#/definitions/DvbSubSourceSettings"
+          "$ref" : "#/definitions/Scte27DvbSubSourceSettings"
         },
         "Scte27SourceSettings" : {
-          "$ref" : "#/definitions/Scte27SourceSettings"
+          "$ref" : "#/definitions/Scte27DvbSubSourceSettings"
         },
         "AribSourceSettings" : {
-          "$ref" : "#/definitions/AribSourceSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "EmbeddedSourceSettings" : {
           "$ref" : "#/definitions/EmbeddedSourceSettings"
@@ -592,6 +576,9 @@
         },
         "TeletextSourceSettings" : {
           "$ref" : "#/definitions/TeletextSourceSettings"
+        },
+        "SmartSubtitleSourceSettings" : {
+          "$ref" : "#/definitions/SmartSubtitleSourceSettings"
         },
         "AncillarySourceSettings" : {
           "$ref" : "#/definitions/AncillarySourceSettings"
@@ -633,15 +620,6 @@
           "type" : "string"
         },
         "CustomEpoch" : {
-          "type" : "string"
-        }
-      }
-    },
-    "FrameCaptureS3Settings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "CannedAcl" : {
           "type" : "string"
         }
       }
@@ -719,6 +697,40 @@
         }
       }
     },
+    "CmafIngestMediaPackageV2AbWatermarkerIrdetoSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "WatermarkIdLength" : {
+          "type" : "string"
+        },
+        "AdditionalDestinationsAlternateDestinations" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "$ref" : "#/definitions/OutputLocationRef"
+          }
+        },
+        "PolyPeriod" : {
+          "type" : "integer"
+        },
+        "AlternateDestination" : {
+          "$ref" : "#/definitions/OutputLocationRef"
+        },
+        "License" : {
+          "type" : "string"
+        },
+        "CustomProfile" : {
+          "$ref" : "#/definitions/AbWatermarkingCustomProfile"
+        },
+        "OperatorId" : {
+          "type" : "integer"
+        },
+        "Profile" : {
+          "type" : "string"
+        }
+      }
+    },
     "OutputGroup" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -747,7 +759,7 @@
         }
       }
     },
-    "AribSourceSettings" : {
+    "NoneFilterSettings" : {
       "type" : "object",
       "additionalProperties" : false
     },
@@ -757,18 +769,6 @@
       "properties" : {
         "TemporalFilterSettings" : {
           "$ref" : "#/definitions/TemporalFilterSettings"
-        }
-      }
-    },
-    "DvbSubSourceSettings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "OcrLanguage" : {
-          "type" : "string"
-        },
-        "Pid" : {
-          "type" : "integer"
         }
       }
     },
@@ -848,6 +848,21 @@
         }
       }
     },
+    "NielsenNaesIiNwOnlySettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Timezone" : {
+          "type" : "string"
+        },
+        "CheckDigitString" : {
+          "type" : "string"
+        },
+        "Sid" : {
+          "type" : "number"
+        }
+      }
+    },
     "AdditionalDestinations" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -877,6 +892,13 @@
         },
         "MultiplexSettings" : {
           "$ref" : "#/definitions/MultiplexProgramChannelDestinationSettings"
+        },
+        "MediaConnectRouterSettings" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "$ref" : "#/definitions/MediaConnectRouterOutputDestinationSettings"
+          }
         },
         "Id" : {
           "type" : "string"
@@ -909,6 +931,21 @@
         }
       }
     },
+    "MediaConnectRouterOutputSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Destination" : {
+          "$ref" : "#/definitions/OutputLocationRef"
+        },
+        "ConnectedRouterInputs" : {
+          "$ref" : "#/definitions/MediaConnectRouterOutputConnectionMap"
+        },
+        "ContainerSettings" : {
+          "$ref" : "#/definitions/UdpMediaConnectRouterContainerSettings"
+        }
+      }
+    },
     "AudioLanguageSelection" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -926,10 +963,10 @@
       "additionalProperties" : false,
       "properties" : {
         "Scte35SpliceInsert" : {
-          "$ref" : "#/definitions/Scte35SpliceInsert"
+          "$ref" : "#/definitions/Scte35SpliceInsertTimeSignalAposSettings"
         },
         "Scte35TimeSignalApos" : {
-          "$ref" : "#/definitions/Scte35TimeSignalApos"
+          "$ref" : "#/definitions/Scte35SpliceInsertTimeSignalAposSettings"
         },
         "Esam" : {
           "$ref" : "#/definitions/Esam"
@@ -992,7 +1029,7 @@
           "type" : "integer"
         },
         "ContainerSettings" : {
-          "$ref" : "#/definitions/UdpContainerSettings"
+          "$ref" : "#/definitions/UdpMediaConnectRouterContainerSettings"
         },
         "Latency" : {
           "type" : "integer"
@@ -1041,10 +1078,6 @@
         }
       }
     },
-    "SmpteTtDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "VideoSelectorProgramId" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -1087,15 +1120,48 @@
         }
       }
     },
-    "Scte27SourceSettings" : {
+    "Scte35SpliceInsertTimeSignalAposSettings" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
-        "OcrLanguage" : {
+        "AdAvailOffset" : {
+          "type" : "integer"
+        },
+        "WebDeliveryAllowedFlag" : {
           "type" : "string"
         },
-        "Pid" : {
-          "type" : "integer"
+        "NoRegionalBlackoutFlag" : {
+          "type" : "string"
+        }
+      }
+    },
+    "PerceptualFilterSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Strength" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MediaConnectRouterOutputDestinationSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "SecretArn" : {
+          "type" : "string"
+        },
+        "EncryptionType" : {
+          "type" : "string"
+        }
+      }
+    },
+    "UdpMediaConnectRouterContainerSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "M2tsSettings" : {
+          "$ref" : "#/definitions/M2tsSettings"
         }
       }
     },
@@ -1196,18 +1262,6 @@
         }
       }
     },
-    "H264FilterSettings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "TemporalFilterSettings" : {
-          "$ref" : "#/definitions/TemporalFilterSettings"
-        },
-        "BandwidthReductionFilterSettings" : {
-          "$ref" : "#/definitions/BandwidthReductionFilterSettings"
-        }
-      }
-    },
     "StandardHlsSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -1265,6 +1319,9 @@
         "ScalingBehavior" : {
           "type" : "string"
         },
+        "CropRectangle" : {
+          "$ref" : "#/definitions/VideoPositionRectangle"
+        },
         "RespondToAfd" : {
           "type" : "string"
         },
@@ -1277,11 +1334,35 @@
         "Width" : {
           "type" : "integer"
         },
+        "Border" : {
+          "type" : "integer"
+        },
         "CodecSettings" : {
           "$ref" : "#/definitions/VideoCodecSettings"
         },
+        "OutputPositionRectangle" : {
+          "$ref" : "#/definitions/VideoPositionRectangle"
+        },
         "Name" : {
           "type" : "string"
+        }
+      }
+    },
+    "VideoPositionRectangle" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "X" : {
+          "type" : "integer"
+        },
+        "Y" : {
+          "type" : "integer"
+        },
+        "Height" : {
+          "type" : "integer"
+        },
+        "Width" : {
+          "type" : "integer"
         }
       }
     },
@@ -1358,6 +1439,15 @@
         }
       }
     },
+    "MediaPackageV2WatermarkingSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "MediaPackageV2AbWatermarkerIrdetoSettings" : {
+          "$ref" : "#/definitions/CmafIngestMediaPackageV2AbWatermarkerIrdetoSettings"
+        }
+      }
+    },
     "MaintenanceCreateSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -1431,7 +1521,7 @@
       "additionalProperties" : false,
       "properties" : {
         "FrameCaptureS3Settings" : {
-          "$ref" : "#/definitions/FrameCaptureS3Settings"
+          "$ref" : "#/definitions/ArchiveFrameCaptureHlsS3Settings"
         }
       }
     },
@@ -1450,14 +1540,17 @@
         }
       }
     },
-    "Rec601Settings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "AudioPidSelection" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "Pids" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "$ref" : "#/definitions/AudioPid"
+          }
+        },
         "Pid" : {
           "type" : "integer"
         }
@@ -1468,22 +1561,22 @@
       "additionalProperties" : false,
       "properties" : {
         "Rec601Settings" : {
-          "$ref" : "#/definitions/Rec601Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Rec709Settings" : {
-          "$ref" : "#/definitions/Rec709Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "ColorSpacePassthroughSettings" : {
-          "$ref" : "#/definitions/ColorSpacePassthroughSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "DolbyVision81Settings" : {
-          "$ref" : "#/definitions/DolbyVision81Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Hdr10Settings" : {
           "$ref" : "#/definitions/Hdr10Settings"
         },
         "Hlg2020Settings" : {
-          "$ref" : "#/definitions/Hlg2020Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
@@ -1520,18 +1613,6 @@
         }
       }
     },
-    "H265FilterSettings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "TemporalFilterSettings" : {
-          "$ref" : "#/definitions/TemporalFilterSettings"
-        },
-        "BandwidthReductionFilterSettings" : {
-          "$ref" : "#/definitions/BandwidthReductionFilterSettings"
-        }
-      }
-    },
     "NielsenCBET" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -1558,10 +1639,13 @@
           "$ref" : "#/definitions/FrameCaptureGroupSettings"
         },
         "MultiplexGroupSettings" : {
-          "$ref" : "#/definitions/MultiplexGroupSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "SrtGroupSettings" : {
           "$ref" : "#/definitions/SrtGroupSettings"
+        },
+        "MediaConnectRouterGroupSettings" : {
+          "$ref" : "#/definitions/MediaConnectRouterGroupSettings"
         },
         "ArchiveGroupSettings" : {
           "$ref" : "#/definitions/ArchiveGroupSettings"
@@ -1623,10 +1707,6 @@
         }
       }
     },
-    "TeletextDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "ColorCorrection" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -1646,7 +1726,19 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "Position" : {
+          "$ref" : "#/definitions/TextCaptionPositionSettings"
+        },
         "StyleControl" : {
+          "type" : "string"
+        }
+      }
+    },
+    "ArchiveFrameCaptureHlsS3Settings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "CannedAcl" : {
           "type" : "string"
         }
       }
@@ -1665,7 +1757,22 @@
           "type" : "integer"
         },
         "ContainerSettings" : {
-          "$ref" : "#/definitions/UdpContainerSettings"
+          "$ref" : "#/definitions/UdpMediaConnectRouterContainerSettings"
+        }
+      }
+    },
+    "Av1FilterSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "AutoFilterSettings" : {
+          "$ref" : "#/definitions/AutoFilterSettings"
+        },
+        "NoneFilterSettings" : {
+          "$ref" : "#/definitions/NoneFilterSettings"
+        },
+        "PerceptualFilterSettings" : {
+          "$ref" : "#/definitions/PerceptualFilterSettings"
         }
       }
     },
@@ -1756,7 +1863,7 @@
           "$ref" : "#/definitions/Fmp4HlsSettings"
         },
         "FrameCaptureHlsSettings" : {
-          "$ref" : "#/definitions/FrameCaptureHlsSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "StandardHlsSettings" : {
           "$ref" : "#/definitions/StandardHlsSettings"
@@ -1974,10 +2081,6 @@
         }
       }
     },
-    "DolbyVision81Settings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "HlsGroupSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -2145,10 +2248,6 @@
         }
       }
     },
-    "ColorSpacePassthroughSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "ThumbnailConfiguration" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -2191,21 +2290,6 @@
         }
       }
     },
-    "Scte35SpliceInsert" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "AdAvailOffset" : {
-          "type" : "integer"
-        },
-        "WebDeliveryAllowedFlag" : {
-          "type" : "string"
-        },
-        "NoRegionalBlackoutFlag" : {
-          "type" : "string"
-        }
-      }
-    },
     "RemixSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -2230,7 +2314,7 @@
       "additionalProperties" : false,
       "properties" : {
         "ArchiveS3Settings" : {
-          "$ref" : "#/definitions/ArchiveS3Settings"
+          "$ref" : "#/definitions/ArchiveFrameCaptureHlsS3Settings"
         }
       }
     },
@@ -2277,6 +2361,9 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "VirtualSourceAddress" : {
+          "type" : "string"
+        },
         "StreamName" : {
           "type" : "string"
         },
@@ -2312,9 +2399,17 @@
         }
       }
     },
-    "PassThroughSettings" : {
+    "Scte27DvbSubSourceSettings" : {
       "type" : "object",
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "properties" : {
+        "OcrLanguage" : {
+          "type" : "string"
+        },
+        "Pid" : {
+          "type" : "integer"
+        }
+      }
     },
     "Eac3AtmosSettings" : {
       "type" : "object",
@@ -2376,10 +2471,6 @@
         }
       }
     },
-    "RtmpCaptionInfoDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
-    },
     "AncillarySourceSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -2389,13 +2480,14 @@
         }
       }
     },
-    "Hlg2020Settings" : {
+    "CmafIngestWatermarkingSettings" : {
       "type" : "object",
-      "additionalProperties" : false
-    },
-    "EmbeddedPlusScte20DestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "properties" : {
+        "CmafIngestAbWatermarkerIrdetoSettings" : {
+          "$ref" : "#/definitions/CmafIngestMediaPackageV2AbWatermarkerIrdetoSettings"
+        }
+      }
     },
     "ArchiveContainerSettings" : {
       "type" : "object",
@@ -2405,13 +2497,22 @@
           "$ref" : "#/definitions/M2tsSettings"
         },
         "RawSettings" : {
-          "$ref" : "#/definitions/RawSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
-    "Rec709Settings" : {
+    "MediaConnectRouterGroupSettings" : {
       "type" : "object",
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "properties" : {
+        "AvailabilityZones" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "type" : "string"
+          }
+        }
+      }
     },
     "InputAttachment" : {
       "type" : "object",
@@ -2443,6 +2544,66 @@
       "additionalProperties" : false,
       "properties" : {
         "LinkedChannelType" : {
+          "type" : "string"
+        }
+      }
+    },
+    "BurnInDvbSubDestinationSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "BackgroundOpacity" : {
+          "type" : "integer"
+        },
+        "FontResolution" : {
+          "type" : "integer"
+        },
+        "OutlineColor" : {
+          "type" : "string"
+        },
+        "FontColor" : {
+          "type" : "string"
+        },
+        "ShadowColor" : {
+          "type" : "string"
+        },
+        "ShadowOpacity" : {
+          "type" : "integer"
+        },
+        "Font" : {
+          "$ref" : "#/definitions/InputLocation"
+        },
+        "ShadowYOffset" : {
+          "type" : "integer"
+        },
+        "Alignment" : {
+          "type" : "string"
+        },
+        "XPosition" : {
+          "type" : "integer"
+        },
+        "FontSize" : {
+          "type" : "string"
+        },
+        "YPosition" : {
+          "type" : "integer"
+        },
+        "OutlineSize" : {
+          "type" : "integer"
+        },
+        "TeletextGridControl" : {
+          "type" : "string"
+        },
+        "SubtitleRows" : {
+          "type" : "string"
+        },
+        "FontOpacity" : {
+          "type" : "integer"
+        },
+        "ShadowXOffset" : {
+          "type" : "integer"
+        },
+        "BackgroundColor" : {
           "type" : "string"
         }
       }
@@ -2494,19 +2655,19 @@
       "additionalProperties" : false,
       "properties" : {
         "Rec601Settings" : {
-          "$ref" : "#/definitions/Rec601Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Rec709Settings" : {
-          "$ref" : "#/definitions/Rec709Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "ColorSpacePassthroughSettings" : {
-          "$ref" : "#/definitions/ColorSpacePassthroughSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Hdr10Settings" : {
           "$ref" : "#/definitions/Hdr10Settings"
         },
         "Hlg2020Settings" : {
-          "$ref" : "#/definitions/Hlg2020Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
@@ -2583,6 +2744,9 @@
         "MultiplexOutputSettings" : {
           "$ref" : "#/definitions/MultiplexOutputSettings"
         },
+        "MediaConnectRouterOutputSettings" : {
+          "$ref" : "#/definitions/MediaConnectRouterOutputSettings"
+        },
         "CmafIngestOutputSettings" : {
           "$ref" : "#/definitions/CmafIngestOutputSettings"
         },
@@ -2617,31 +2781,31 @@
       "additionalProperties" : false,
       "properties" : {
         "AribDestinationSettings" : {
-          "$ref" : "#/definitions/AribDestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "EbuTtDDestinationSettings" : {
           "$ref" : "#/definitions/EbuTtDDestinationSettings"
         },
         "SmpteTtDestinationSettings" : {
-          "$ref" : "#/definitions/SmpteTtDestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "EmbeddedPlusScte20DestinationSettings" : {
-          "$ref" : "#/definitions/EmbeddedPlusScte20DestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "TtmlDestinationSettings" : {
           "$ref" : "#/definitions/TtmlDestinationSettings"
         },
         "Scte20PlusEmbeddedDestinationSettings" : {
-          "$ref" : "#/definitions/Scte20PlusEmbeddedDestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "DvbSubDestinationSettings" : {
-          "$ref" : "#/definitions/DvbSubDestinationSettings"
+          "$ref" : "#/definitions/BurnInDvbSubDestinationSettings"
         },
         "TeletextDestinationSettings" : {
-          "$ref" : "#/definitions/TeletextDestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "BurnInDestinationSettings" : {
-          "$ref" : "#/definitions/BurnInDestinationSettings"
+          "$ref" : "#/definitions/BurnInDvbSubDestinationSettings"
         },
         "WebvttDestinationSettings" : {
           "$ref" : "#/definitions/WebvttDestinationSettings"
@@ -2650,10 +2814,10 @@
           "$ref" : "#/definitions/EmbeddedDestinationSettings"
         },
         "RtmpCaptionInfoDestinationSettings" : {
-          "$ref" : "#/definitions/RtmpCaptionInfoDestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Scte27DestinationSettings" : {
-          "$ref" : "#/definitions/Scte27DestinationSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
@@ -2661,6 +2825,9 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "PremixSettings" : {
+          "$ref" : "#/definitions/AudioPreMixerSettings"
+        },
         "Track" : {
           "type" : "integer"
         }
@@ -2678,18 +2845,40 @@
         }
       }
     },
-    "InferenceSettings" : {
+    "SmartSubtitleSourceSettings" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
-        "FeedArn" : {
+        "InferenceFeedOutput" : {
+          "type" : "string"
+        },
+        "CaptionSynchronizationMode" : {
           "type" : "string"
         }
       }
     },
-    "Scte27DestinationSettings" : {
+    "InferenceSettings" : {
       "type" : "object",
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "properties" : {
+        "AudioFeedInputs" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "$ref" : "#/definitions/AudioFeedInput"
+          }
+        },
+        "FeedArn" : {
+          "type" : "string"
+        },
+        "EnrichmentMethods" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "type" : "string"
+          }
+        }
+      }
     },
     "Eac3Settings" : {
       "type" : "object",
@@ -2791,6 +2980,18 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "Scte35Type" : {
+          "type" : "string"
+        },
+        "TimedMetadataId3Frame" : {
+          "type" : "string"
+        },
+        "TimedMetadataPassthrough" : {
+          "type" : "string"
+        },
+        "NielsenId3Behavior" : {
+          "type" : "string"
+        },
         "CaptionLanguageMappings" : {
           "type" : "array",
           "uniqueItems" : false,
@@ -2798,32 +2999,26 @@
             "$ref" : "#/definitions/CaptionLanguageMapping"
           }
         },
-        "Scte35Type" : {
-          "type" : "string"
+        "WatermarkingSettings" : {
+          "$ref" : "#/definitions/MediaPackageV2WatermarkingSettings"
         },
         "SegmentLengthUnits" : {
-          "type" : "string"
-        },
-        "TimedMetadataId3Frame" : {
           "type" : "string"
         },
         "TimedMetadataId3Period" : {
           "type" : "integer"
         },
-        "TimedMetadataPassthrough" : {
-          "type" : "string"
-        },
         "AdditionalDestinations" : {
           "type" : "array",
           "uniqueItems" : false,
           "items" : {
-            "$ref" : "#/definitions/MediaPackageAdditionalDestinations"
+            "$ref" : "#/definitions/AdditionalDestinations"
           }
         },
-        "NielsenId3Behavior" : {
+        "KlvBehavior" : {
           "type" : "string"
         },
-        "KlvBehavior" : {
+        "CaptionLanguageSetting" : {
           "type" : "string"
         },
         "Id3Behavior" : {
@@ -2846,21 +3041,16 @@
         }
       }
     },
-    "HlsS3Settings" : {
+    "AutoFilterSettings" : {
       "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "CannedAcl" : {
-          "type" : "string"
-        }
-      }
+      "additionalProperties" : false
     },
     "MotionGraphicsSettings" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
         "HtmlMotionGraphicsSettings" : {
-          "$ref" : "#/definitions/HtmlMotionGraphicsSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
@@ -2868,7 +3058,22 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "Position" : {
+          "$ref" : "#/definitions/TextCaptionPositionSettings"
+        },
         "StyleControl" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MediaConnectRouterOutputConnectionMap" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Pipeline0" : {
+          "type" : "string"
+        },
+        "Pipeline1" : {
           "type" : "string"
         }
       }
@@ -2941,7 +3146,7 @@
           "type" : "integer"
         },
         "FilterSettings" : {
-          "$ref" : "#/definitions/H265FilterSettings"
+          "$ref" : "#/definitions/H264H265FilterSettings"
         },
         "MinQp" : {
           "type" : "integer"
@@ -3017,6 +3222,18 @@
         }
       }
     },
+    "AudioFeedInput" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "AudioSelectorName" : {
+          "type" : "string"
+        },
+        "FeedInput" : {
+          "type" : "string"
+        }
+      }
+    },
     "HlsBasicPutSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -3040,13 +3257,13 @@
       "additionalProperties" : false,
       "properties" : {
         "Rec601Settings" : {
-          "$ref" : "#/definitions/Rec601Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "Rec709Settings" : {
-          "$ref" : "#/definitions/Rec709Settings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         },
         "ColorSpacePassthroughSettings" : {
-          "$ref" : "#/definitions/ColorSpacePassthroughSettings"
+          "$ref" : "#/definitions/EmptyConfigurationSettings"
         }
       }
     },
@@ -3054,6 +3271,9 @@
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
+        "PeakCalculation" : {
+          "type" : "string"
+        },
         "TargetLkfs" : {
           "type" : "number"
         },
@@ -3062,66 +3282,9 @@
         },
         "AlgorithmControl" : {
           "type" : "string"
-        }
-      }
-    },
-    "DvbSubDestinationSettings" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "BackgroundOpacity" : {
-          "type" : "integer"
         },
-        "FontResolution" : {
-          "type" : "integer"
-        },
-        "OutlineColor" : {
-          "type" : "string"
-        },
-        "FontColor" : {
-          "type" : "string"
-        },
-        "ShadowColor" : {
-          "type" : "string"
-        },
-        "ShadowOpacity" : {
-          "type" : "integer"
-        },
-        "Font" : {
-          "$ref" : "#/definitions/InputLocation"
-        },
-        "ShadowYOffset" : {
-          "type" : "integer"
-        },
-        "Alignment" : {
-          "type" : "string"
-        },
-        "XPosition" : {
-          "type" : "integer"
-        },
-        "FontSize" : {
-          "type" : "string"
-        },
-        "YPosition" : {
-          "type" : "integer"
-        },
-        "OutlineSize" : {
-          "type" : "integer"
-        },
-        "TeletextGridControl" : {
-          "type" : "string"
-        },
-        "SubtitleRows" : {
-          "type" : "string"
-        },
-        "FontOpacity" : {
-          "type" : "integer"
-        },
-        "ShadowXOffset" : {
-          "type" : "integer"
-        },
-        "BackgroundColor" : {
-          "type" : "string"
+        "PeakLimiterThreshold" : {
+          "type" : "number"
         }
       }
     },
@@ -3174,63 +3337,21 @@
         }
       }
     },
-    "BurnInDestinationSettings" : {
+    "AudioPreMixerSettings" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
-        "BackgroundOpacity" : {
+        "AudioNormalizationSettings" : {
+          "$ref" : "#/definitions/AudioNormalizationSettings"
+        },
+        "RemixSettings" : {
+          "$ref" : "#/definitions/RemixSettings"
+        },
+        "GainDb" : {
+          "type" : "number"
+        },
+        "Channels" : {
           "type" : "integer"
-        },
-        "FontResolution" : {
-          "type" : "integer"
-        },
-        "OutlineColor" : {
-          "type" : "string"
-        },
-        "FontColor" : {
-          "type" : "string"
-        },
-        "ShadowColor" : {
-          "type" : "string"
-        },
-        "ShadowOpacity" : {
-          "type" : "integer"
-        },
-        "Font" : {
-          "$ref" : "#/definitions/InputLocation"
-        },
-        "ShadowYOffset" : {
-          "type" : "integer"
-        },
-        "Alignment" : {
-          "type" : "string"
-        },
-        "XPosition" : {
-          "type" : "integer"
-        },
-        "FontSize" : {
-          "type" : "string"
-        },
-        "YPosition" : {
-          "type" : "integer"
-        },
-        "OutlineSize" : {
-          "type" : "integer"
-        },
-        "TeletextGridControl" : {
-          "type" : "string"
-        },
-        "SubtitleRows" : {
-          "type" : "string"
-        },
-        "FontOpacity" : {
-          "type" : "integer"
-        },
-        "ShadowXOffset" : {
-          "type" : "integer"
-        },
-        "BackgroundColor" : {
-          "type" : "string"
         }
       }
     },
@@ -3290,10 +3411,6 @@
           "type" : "integer"
         }
       }
-    },
-    "HtmlMotionGraphicsSettings" : {
-      "type" : "object",
-      "additionalProperties" : false
     },
     "FollowerChannelSettings" : {
       "type" : "object",
@@ -3367,6 +3484,15 @@
         }
       }
     },
+    "TextCaptionPositionSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "YPositionPercentage" : {
+          "type" : "integer"
+        }
+      }
+    },
     "CaptionRectangle" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -3418,6 +3544,9 @@
         },
         "GopSize" : {
           "type" : "number"
+        },
+        "FilterSettings" : {
+          "$ref" : "#/definitions/Av1FilterSettings"
         },
         "ColorSpaceSettings" : {
           "$ref" : "#/definitions/Av1ColorSpaceSettings"
@@ -3523,6 +3652,21 @@
         }
       }
     },
+    "AbWatermarkingCustomProfile" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "TargetPsnr" : {
+          "type" : "number"
+        },
+        "SceneCut" : {
+          "type" : "number"
+        },
+        "EmbeddingFrequency" : {
+          "type" : "number"
+        }
+      }
+    },
     "VpcOutputSettings" : {
       "type" : "object",
       "additionalProperties" : false,
@@ -3591,7 +3735,7 @@
           "$ref" : "#/definitions/HlsWebdavSettings"
         },
         "HlsS3Settings" : {
-          "$ref" : "#/definitions/HlsS3Settings"
+          "$ref" : "#/definitions/ArchiveFrameCaptureHlsS3Settings"
         },
         "HlsBasicPutSettings" : {
           "$ref" : "#/definitions/HlsBasicPutSettings"
@@ -3628,6 +3772,13 @@
       "properties" : {
         "HlsDefault" : {
           "type" : "string"
+        },
+        "OutputUsage" : {
+          "type" : "array",
+          "uniqueItems" : false,
+          "items" : {
+            "type" : "string"
+          }
         },
         "AudioRenditionSets" : {
           "type" : "string"
@@ -3691,18 +3842,18 @@
         }
       }
     },
-    "Scte35TimeSignalApos" : {
+    "AudioPid" : {
       "type" : "object",
       "additionalProperties" : false,
       "properties" : {
-        "AdAvailOffset" : {
+        "DolbyEDecode" : {
+          "$ref" : "#/definitions/AudioDolbyEDecode"
+        },
+        "PremixSettings" : {
+          "$ref" : "#/definitions/AudioPreMixerSettings"
+        },
+        "Pid" : {
           "type" : "integer"
-        },
-        "WebDeliveryAllowedFlag" : {
-          "type" : "string"
-        },
-        "NoRegionalBlackoutFlag" : {
-          "type" : "string"
         }
       }
     },
@@ -3729,13 +3880,16 @@
       "additionalProperties" : false,
       "properties" : {
         "NielsenNaesIiNwSettings" : {
-          "$ref" : "#/definitions/NielsenNaesIiNw"
+          "$ref" : "#/definitions/NielsenNaesIiNwOnlySettings"
         },
         "NielsenDistributionType" : {
           "type" : "string"
         },
         "NielsenCbetSettings" : {
           "$ref" : "#/definitions/NielsenCBET"
+        },
+        "NielsenNwOnlySettings" : {
+          "$ref" : "#/definitions/NielsenNaesIiNwOnlySettings"
         }
       }
     },
@@ -3802,9 +3956,26 @@
         }
       }
     },
+    "EmbeddedCaptionPositionSettings" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "YPositionLine" : {
+          "type" : "integer"
+        }
+      }
+    },
     "EmbeddedDestinationSettings" : {
       "type" : "object",
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "properties" : {
+        "Position" : {
+          "$ref" : "#/definitions/EmbeddedCaptionPositionSettings"
+        },
+        "StyleControl" : {
+          "type" : "string"
+        }
+      }
     },
     "OutputLocationRef" : {
       "type" : "object",
@@ -3812,21 +3983,6 @@
       "properties" : {
         "DestinationRefId" : {
           "type" : "string"
-        }
-      }
-    },
-    "NielsenNaesIiNw" : {
-      "type" : "object",
-      "additionalProperties" : false,
-      "properties" : {
-        "Timezone" : {
-          "type" : "string"
-        },
-        "CheckDigitString" : {
-          "type" : "string"
-        },
-        "Sid" : {
-          "type" : "number"
         }
       }
     }

@@ -1,7 +1,77 @@
 {
   "typeName" : "AWS::BedrockAgentCore::GatewayTarget",
-  "description" : "Resource Type definition for AWS::BedrockAgentCore::GatewayTarget",
+  "description" : "Definition of AWS::BedrockAgentCore::GatewayTarget Resource Type",
   "definitions" : {
+    "ApiGatewayTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "RestApiId" : {
+          "type" : "string"
+        },
+        "Stage" : {
+          "type" : "string"
+        },
+        "ApiGatewayToolConfiguration" : {
+          "$ref" : "#/definitions/ApiGatewayToolConfiguration"
+        }
+      },
+      "required" : [ "ApiGatewayToolConfiguration", "RestApiId", "Stage" ],
+      "additionalProperties" : false
+    },
+    "ApiGatewayToolConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "ToolOverrides" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ApiGatewayToolOverride"
+          }
+        },
+        "ToolFilters" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ApiGatewayToolFilter"
+          }
+        }
+      },
+      "required" : [ "ToolFilters" ],
+      "additionalProperties" : false
+    },
+    "ApiGatewayToolFilter" : {
+      "type" : "object",
+      "properties" : {
+        "FilterPath" : {
+          "type" : "string"
+        },
+        "Methods" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/RestApiMethod"
+          }
+        }
+      },
+      "required" : [ "FilterPath", "Methods" ],
+      "additionalProperties" : false
+    },
+    "ApiGatewayToolOverride" : {
+      "type" : "object",
+      "properties" : {
+        "Name" : {
+          "type" : "string"
+        },
+        "Description" : {
+          "type" : "string"
+        },
+        "Path" : {
+          "type" : "string"
+        },
+        "Method" : {
+          "$ref" : "#/definitions/RestApiMethod"
+        }
+      },
+      "required" : [ "Method", "Name", "Path" ],
+      "additionalProperties" : false
+    },
     "ApiKeyCredentialLocation" : {
       "type" : "string",
       "enum" : [ "HEADER", "QUERY_PARAMETER" ]
@@ -53,79 +123,116 @@
         "additionalProperties" : false
       } ]
     },
-    "ApiGatewayTargetConfiguration" : {
-      "type" : "object",
-      "properties" : {
-        "RestApiId" : {
-          "type" : "string"
-        },
-        "Stage" : {
-          "type" : "string"
-        },
-        "ApiGatewayToolConfiguration" : {
-          "$ref" : "#/definitions/ApiGatewayToolConfiguration"
-        }
-      },
-      "required" : [ "RestApiId", "Stage", "ApiGatewayToolConfiguration" ],
-      "additionalProperties" : false
-    },
-    "ApiGatewayToolConfiguration" : {
-      "type" : "object",
-      "properties" : {
-        "ToolOverrides" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/definitions/ApiGatewayToolOverride"
+    "AuthorizationData" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "Oauth2",
+        "properties" : {
+          "Oauth2" : {
+            "$ref" : "#/definitions/OAuth2AuthorizationData"
           }
         },
-        "ToolFilters" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/definitions/ApiGatewayToolFilter"
-          }
-        }
-      },
-      "required" : [ "ToolFilters" ],
-      "additionalProperties" : false
+        "required" : [ "Oauth2" ],
+        "additionalProperties" : false
+      } ]
     },
-    "ApiGatewayToolOverride" : {
+    "CertificateConfiguration" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "S3",
+        "properties" : {
+          "S3" : {
+            "$ref" : "#/definitions/S3CertificateConfiguration"
+          }
+        },
+        "required" : [ "S3" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "SecretsManager",
+        "properties" : {
+          "SecretsManager" : {
+            "$ref" : "#/definitions/SecretsManagerCertificateConfiguration"
+          }
+        },
+        "required" : [ "SecretsManager" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "ConnectorConfiguration" : {
       "type" : "object",
       "properties" : {
         "Name" : {
+          "type" : "string",
+          "maxLength" : 64,
+          "pattern" : "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "Description" : {
+          "type" : "string",
+          "maxLength" : 2000
+        },
+        "ParameterValues" : { },
+        "ParameterOverrides" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ConnectorParameterOverride"
+          }
+        }
+      },
+      "required" : [ "Name" ],
+      "additionalProperties" : false
+    },
+    "ConnectorParameterOverride" : {
+      "type" : "object",
+      "properties" : {
+        "Path" : {
           "type" : "string"
         },
         "Description" : {
           "type" : "string"
         },
-        "Path" : {
-          "type" : "string"
-        },
-        "Method" : {
-          "$ref" : "#/definitions/RestApiMethod"
+        "Visible" : {
+          "type" : "boolean"
         }
       },
-      "required" : [ "Name", "Path", "Method" ],
+      "required" : [ "Path" ],
       "additionalProperties" : false
     },
-    "ApiGatewayToolFilter" : {
+    "ConnectorSource" : {
       "type" : "object",
       "properties" : {
-        "FilterPath" : {
-          "type" : "string"
+        "ConnectorId" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1
+        }
+      },
+      "required" : [ "ConnectorId" ],
+      "additionalProperties" : false
+    },
+    "ConnectorTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Source" : {
+          "$ref" : "#/definitions/ConnectorSource"
         },
-        "Methods" : {
+        "Enabled" : {
           "type" : "array",
           "items" : {
-            "$ref" : "#/definitions/RestApiMethod"
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 1
+        },
+        "Configurations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ConnectorConfiguration"
           }
         }
       },
-      "required" : [ "FilterPath", "Methods" ],
+      "required" : [ "Source" ],
       "additionalProperties" : false
-    },
-    "RestApiMethod" : {
-      "type" : "string",
-      "enum" : [ "GET", "DELETE", "HEAD", "OPTIONS", "PATCH", "PUT", "POST" ]
     },
     "CredentialProvider" : {
       "oneOf" : [ {
@@ -160,25 +267,6 @@
         "additionalProperties" : false
       } ]
     },
-    "IamCredentialProvider" : {
-      "type" : "object",
-      "properties" : {
-        "Service" : {
-          "type" : "string",
-          "minLength" : 1,
-          "maxLength" : 64,
-          "pattern" : "^[a-zA-Z0-9._-]+$"
-        },
-        "Region" : {
-          "type" : "string",
-          "minLength" : 1,
-          "maxLength" : 32,
-          "pattern" : "^[a-zA-Z0-9-]+$"
-        }
-      },
-      "required" : [ "Service" ],
-      "additionalProperties" : false
-    },
     "CredentialProviderConfiguration" : {
       "type" : "object",
       "properties" : {
@@ -194,7 +282,266 @@
     },
     "CredentialProviderType" : {
       "type" : "string",
-      "enum" : [ "GATEWAY_IAM_ROLE", "OAUTH", "API_KEY" ]
+      "enum" : [ "GATEWAY_IAM_ROLE", "OAUTH", "API_KEY", "CALLER_IAM_CREDENTIALS", "JWT_PASSTHROUGH" ]
+    },
+    "EndpointIpAddressType" : {
+      "type" : "string",
+      "enum" : [ "IPV4", "IPV6" ]
+    },
+    "HttpApiSchemaConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Source" : {
+          "$ref" : "#/definitions/ApiSchemaConfiguration"
+        }
+      },
+      "required" : [ "Source" ],
+      "additionalProperties" : false
+    },
+    "HttpConnectorParameters" : {
+      "type" : "object",
+      "maxProperties" : 10,
+      "minProperties" : 0,
+      "patternProperties" : {
+        "^[a-zA-Z][a-zA-Z0-9_-]*$" : {
+          "type" : "string",
+          "maxLength" : 1024,
+          "minLength" : 1
+        }
+      },
+      "additionalProperties" : false
+    },
+    "HttpConnectorSource" : {
+      "type" : "object",
+      "properties" : {
+        "ConnectorId" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1
+        }
+      },
+      "required" : [ "ConnectorId" ],
+      "additionalProperties" : false
+    },
+    "HttpConnectorTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Source" : {
+          "$ref" : "#/definitions/HttpConnectorSource"
+        },
+        "Parameters" : {
+          "$ref" : "#/definitions/HttpConnectorParameters"
+        }
+      },
+      "required" : [ "Source" ],
+      "additionalProperties" : false
+    },
+    "HttpTargetConfiguration" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "AgentcoreRuntime",
+        "properties" : {
+          "AgentcoreRuntime" : {
+            "$ref" : "#/definitions/RuntimeTargetConfiguration"
+          }
+        },
+        "required" : [ "AgentcoreRuntime" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Passthrough",
+        "properties" : {
+          "Passthrough" : {
+            "$ref" : "#/definitions/PassthroughTargetConfiguration"
+          }
+        },
+        "required" : [ "Passthrough" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Connector",
+        "properties" : {
+          "Connector" : {
+            "$ref" : "#/definitions/HttpConnectorTargetConfiguration"
+          }
+        },
+        "required" : [ "Connector" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "IamCredentialProvider" : {
+      "type" : "object",
+      "properties" : {
+        "Service" : {
+          "type" : "string",
+          "maxLength" : 64,
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9._-]+$"
+        },
+        "Region" : {
+          "type" : "string",
+          "maxLength" : 32,
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9-]+$"
+        }
+      },
+      "required" : [ "Service" ],
+      "additionalProperties" : false
+    },
+    "InferenceConnectorSource" : {
+      "type" : "object",
+      "properties" : {
+        "ConnectorId" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1
+        }
+      },
+      "required" : [ "ConnectorId" ],
+      "additionalProperties" : false
+    },
+    "InferenceConnectorTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Source" : {
+          "$ref" : "#/definitions/InferenceConnectorSource"
+        }
+      },
+      "required" : [ "Source" ],
+      "additionalProperties" : false
+    },
+    "InferenceOperationConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Path" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1,
+          "pattern" : "^/[a-zA-Z0-9\\-\\._/{}]+$"
+        },
+        "ProviderPath" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1,
+          "pattern" : "^/[a-zA-Z0-9\\-\\._/{}]+$"
+        },
+        "Models" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ModelEntry"
+          },
+          "maxItems" : 100,
+          "minItems" : 1
+        }
+      },
+      "required" : [ "Path" ],
+      "additionalProperties" : false
+    },
+    "InferenceProviderTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Endpoint" : {
+          "type" : "string",
+          "maxLength" : 2048,
+          "minLength" : 1,
+          "pattern" : "^https://[a-zA-Z0-9\\-\\.]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "ModelMapping" : {
+          "$ref" : "#/definitions/ModelMapping"
+        },
+        "Operations" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/InferenceOperationConfiguration"
+          },
+          "maxItems" : 10,
+          "minItems" : 1
+        }
+      },
+      "required" : [ "Endpoint" ],
+      "additionalProperties" : false
+    },
+    "InferenceTargetConfiguration" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "Connector",
+        "properties" : {
+          "Connector" : {
+            "$ref" : "#/definitions/InferenceConnectorTargetConfiguration"
+          }
+        },
+        "required" : [ "Connector" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Provider",
+        "properties" : {
+          "Provider" : {
+            "$ref" : "#/definitions/InferenceProviderTargetConfiguration"
+          }
+        },
+        "required" : [ "Provider" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "ListingMode" : {
+      "type" : "string",
+      "enum" : [ "DEFAULT", "DYNAMIC" ]
+    },
+    "ManagedResourceDetails" : {
+      "type" : "object",
+      "properties" : {
+        "Domain" : {
+          "type" : "string"
+        },
+        "ResourceGatewayArn" : {
+          "type" : "string",
+          "pattern" : "^arn:[a-z0-9\\-]+:vpc-lattice:[a-zA-Z0-9\\-]+:\\d{12}:resourcegateway/rgw-[0-9a-z]{17}$"
+        },
+        "ResourceAssociationArn" : {
+          "type" : "string",
+          "pattern" : "^(arn:[a-z0-9\\-]+:vpc-lattice:[a-zA-Z0-9\\-]+:\\d{12}:servicenetworkresourceassociation/)?snra-[0-9a-f]{17}$"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "ManagedVpcResource" : {
+      "type" : "object",
+      "properties" : {
+        "VpcIdentifier" : {
+          "type" : "string",
+          "pattern" : "^vpc-(([0-9a-z]{8})|([0-9a-z]{17}))$"
+        },
+        "SubnetIds" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "pattern" : "^subnet-[0-9a-zA-Z]{8,17}$"
+          }
+        },
+        "EndpointIpAddressType" : {
+          "$ref" : "#/definitions/EndpointIpAddressType"
+        },
+        "SecurityGroupIds" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "pattern" : "^sg-(([0-9a-z]{8})|([0-9a-z]{17}))$"
+          },
+          "maxItems" : 5,
+          "minItems" : 0
+        },
+        "RoutingDomain" : {
+          "type" : "string",
+          "maxLength" : 255,
+          "minLength" : 3
+        },
+        "Tags" : {
+          "$ref" : "#/definitions/TagsMap"
+        }
+      },
+      "required" : [ "EndpointIpAddressType", "SubnetIds", "VpcIdentifier" ],
+      "additionalProperties" : false
     },
     "McpLambdaTargetConfiguration" : {
       "type" : "object",
@@ -203,7 +550,7 @@
           "type" : "string",
           "maxLength" : 170,
           "minLength" : 1,
-          "pattern" : "^arn:(aws[a-zA-Z-]*)?:lambda:([a-z]{2}(-gov)?-[a-z]+-\\d{1}):(\\d{12}):function:([a-zA-Z0-9-_.]+)(:(\\$LATEST|[a-zA-Z0-9-_]+))?$"
+          "pattern" : "^arn:(aws[a-zA-Z-]*)?:lambda:([a-z0-9-]+):(\\d{12}):function:([a-zA-Z0-9-_.]+)(:(\\$LATEST|[a-zA-Z0-9-_]+))?$"
         },
         "ToolSchema" : {
           "$ref" : "#/definitions/ToolSchema"
@@ -218,6 +565,17 @@
         "Endpoint" : {
           "type" : "string",
           "pattern" : "^https://.*"
+        },
+        "McpToolSchema" : {
+          "$ref" : "#/definitions/McpToolSchemaConfiguration"
+        },
+        "ListingMode" : {
+          "$ref" : "#/definitions/ListingMode"
+        },
+        "ResourcePriority" : {
+          "type" : "number",
+          "maximum" : 1000,
+          "minimum" : 0
         }
       },
       "required" : [ "Endpoint" ],
@@ -274,7 +632,117 @@
         },
         "required" : [ "ApiGateway" ],
         "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Connector",
+        "properties" : {
+          "Connector" : {
+            "$ref" : "#/definitions/ConnectorTargetConfiguration"
+          }
+        },
+        "required" : [ "Connector" ],
+        "additionalProperties" : false
       } ]
+    },
+    "McpToolSchemaConfiguration" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "S3",
+        "properties" : {
+          "S3" : {
+            "$ref" : "#/definitions/S3Configuration"
+          }
+        },
+        "required" : [ "S3" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "InlinePayload",
+        "properties" : {
+          "InlinePayload" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "InlinePayload" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "MetadataConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "AllowedRequestHeaders" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 1
+          },
+          "maxItems" : 10,
+          "minItems" : 1,
+          "uniqueItems" : true
+        },
+        "AllowedQueryParameters" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 1
+          },
+          "maxItems" : 10,
+          "minItems" : 1,
+          "uniqueItems" : true
+        },
+        "AllowedResponseHeaders" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 1
+          },
+          "maxItems" : 10,
+          "minItems" : 1,
+          "uniqueItems" : true
+        }
+      },
+      "additionalProperties" : false
+    },
+    "ModelEntry" : {
+      "type" : "object",
+      "properties" : {
+        "Model" : {
+          "type" : "string",
+          "maxLength" : 2048,
+          "minLength" : 1,
+          "pattern" : "^[a-zA-Z0-9\\-\\._\\*\\?@:]+(/[a-zA-Z0-9\\-\\._\\*\\?@:]+)*$"
+        }
+      },
+      "required" : [ "Model" ],
+      "additionalProperties" : false
+    },
+    "ModelMapping" : {
+      "type" : "object",
+      "properties" : {
+        "ProviderPrefix" : {
+          "$ref" : "#/definitions/ProviderPrefix"
+        }
+      },
+      "additionalProperties" : false
+    },
+    "OAuth2AuthorizationData" : {
+      "type" : "object",
+      "properties" : {
+        "AuthorizationUrl" : {
+          "type" : "string",
+          "minLength" : 1
+        },
+        "UserId" : {
+          "type" : "string",
+          "maxLength" : 128,
+          "minLength" : 1
+        }
+      },
+      "required" : [ "AuthorizationUrl" ],
+      "additionalProperties" : false
     },
     "OAuthCredentialProvider" : {
       "type" : "object",
@@ -287,7 +755,7 @@
           "type" : "array",
           "items" : {
             "type" : "string",
-            "maxLength" : 64,
+            "maxLength" : 128,
             "minLength" : 1
           },
           "maxItems" : 100
@@ -296,14 +764,17 @@
           "$ref" : "#/definitions/OAuthCustomParameters"
         },
         "GrantType" : {
-          "$ref" : "#/definitions/OAuthGrantType"
+          "allOf" : [ {
+            "$ref" : "#/definitions/OAuthGrantType"
+          }, {
+            "default" : "CLIENT_CREDENTIALS"
+          } ]
         },
         "DefaultReturnUrl" : {
           "type" : "string",
-          "pattern" : "\\w+:(\\/?\\/?)[^\\s]+",
           "maxLength" : 2048,
           "minLength" : 1,
-          "description" : "Return URL for OAuth callback."
+          "pattern" : "^\\w+:(\\/?\\/?)[^\\s]+$"
         }
       },
       "required" : [ "ProviderArn", "Scopes" ],
@@ -324,7 +795,109 @@
     },
     "OAuthGrantType" : {
       "type" : "string",
-      "enum" : [ "AUTHORIZATION_CODE", "CLIENT_CREDENTIALS" ]
+      "enum" : [ "CLIENT_CREDENTIALS", "AUTHORIZATION_CODE", "TOKEN_EXCHANGE" ]
+    },
+    "PassthroughProtocolType" : {
+      "type" : "string",
+      "enum" : [ "MCP", "A2A", "INFERENCE", "CUSTOM" ]
+    },
+    "PassthroughTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Endpoint" : {
+          "type" : "string",
+          "maxLength" : 2048,
+          "minLength" : 1,
+          "pattern" : "^https://[a-zA-Z0-9\\-\\.]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "ProtocolType" : {
+          "$ref" : "#/definitions/PassthroughProtocolType"
+        },
+        "Schema" : {
+          "$ref" : "#/definitions/HttpApiSchemaConfiguration"
+        },
+        "StickinessConfiguration" : {
+          "$ref" : "#/definitions/StickinessConfiguration"
+        }
+      },
+      "required" : [ "Endpoint", "ProtocolType" ],
+      "additionalProperties" : false
+    },
+    "PrivateEndpoint" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "SelfManagedLatticeResource",
+        "properties" : {
+          "SelfManagedLatticeResource" : {
+            "$ref" : "#/definitions/SelfManagedLatticeResource"
+          }
+        },
+        "required" : [ "SelfManagedLatticeResource" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "ManagedVpcResource",
+        "properties" : {
+          "ManagedVpcResource" : {
+            "$ref" : "#/definitions/ManagedVpcResource"
+          }
+        },
+        "required" : [ "ManagedVpcResource" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "ProviderPrefix" : {
+      "type" : "object",
+      "properties" : {
+        "Strip" : {
+          "type" : "boolean",
+          "default" : false
+        },
+        "Separator" : {
+          "type" : "string",
+          "default" : ".",
+          "maxLength" : 1,
+          "minLength" : 1
+        }
+      },
+      "additionalProperties" : false
+    },
+    "RestApiMethod" : {
+      "type" : "string",
+      "enum" : [ "GET", "DELETE", "HEAD", "OPTIONS", "PATCH", "PUT", "POST" ]
+    },
+    "RuntimeTargetConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Arn" : {
+          "type" : "string",
+          "pattern" : "^arn:aws(-[^:]+)?:bedrock-agentcore:[a-z0-9-]+:[0-9]{12}:runtime/[a-zA-Z][a-zA-Z0-9_]{0,47}-[a-zA-Z0-9]{10}$"
+        },
+        "Qualifier" : {
+          "type" : "string",
+          "pattern" : "([1-9][0-9]{0,4})|([a-zA-Z][a-zA-Z0-9_]{0,47})"
+        },
+        "Schema" : {
+          "$ref" : "#/definitions/HttpApiSchemaConfiguration"
+        }
+      },
+      "required" : [ "Arn" ],
+      "additionalProperties" : false
+    },
+    "S3CertificateConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Uri" : {
+          "type" : "string",
+          "pattern" : "^s3://.{1,2043}$"
+        },
+        "BucketOwnerAccountId" : {
+          "type" : "string",
+          "pattern" : "^[0-9]{12}$"
+        }
+      },
+      "required" : [ "Uri" ],
+      "additionalProperties" : false
     },
     "S3Configuration" : {
       "type" : "object",
@@ -378,6 +951,50 @@
       "type" : "string",
       "enum" : [ "string", "number", "object", "array", "boolean", "integer" ]
     },
+    "SecretsManagerCertificateConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "SecretArn" : {
+          "type" : "string",
+          "pattern" : "^arn:aws(-[^:]+)?:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$"
+        }
+      },
+      "required" : [ "SecretArn" ],
+      "additionalProperties" : false
+    },
+    "SelfManagedLatticeResource" : {
+      "oneOf" : [ {
+        "type" : "object",
+        "title" : "ResourceConfigurationIdentifier",
+        "properties" : {
+          "ResourceConfigurationIdentifier" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 20,
+            "pattern" : "^((rcfg-[0-9a-z]{17})|(arn:[a-z0-9\\-]+:vpc-lattice:[a-zA-Z0-9\\-]+:\\d{12}:resourceconfiguration/rcfg-[0-9a-z]{17}))$"
+          }
+        },
+        "required" : [ "ResourceConfigurationIdentifier" ],
+        "additionalProperties" : false
+      } ]
+    },
+    "StickinessConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Identifier" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 1
+        },
+        "Timeout" : {
+          "type" : "number",
+          "maximum" : 86400,
+          "minimum" : 1
+        }
+      },
+      "required" : [ "Identifier" ],
+      "additionalProperties" : false
+    },
     "TargetConfiguration" : {
       "oneOf" : [ {
         "type" : "object",
@@ -389,11 +1006,35 @@
         },
         "required" : [ "Mcp" ],
         "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Http",
+        "properties" : {
+          "Http" : {
+            "$ref" : "#/definitions/HttpTargetConfiguration"
+          }
+        },
+        "required" : [ "Http" ],
+        "additionalProperties" : false
+      }, {
+        "type" : "object",
+        "title" : "Inference",
+        "properties" : {
+          "Inference" : {
+            "$ref" : "#/definitions/InferenceTargetConfiguration"
+          }
+        },
+        "required" : [ "Inference" ],
+        "additionalProperties" : false
       } ]
+    },
+    "TargetProtocolType" : {
+      "type" : "string",
+      "enum" : [ "MCP", "HTTP" ]
     },
     "TargetStatus" : {
       "type" : "string",
-      "enum" : [ "CREATING", "UPDATING", "UPDATE_UNSUCCESSFUL", "DELETING", "READY", "FAILED", "SYNCHRONIZING", "SYNCHRONIZE_UNSUCCESSFUL" ]
+      "enum" : [ "CREATING", "UPDATING", "UPDATE_UNSUCCESSFUL", "DELETING", "READY", "FAILED", "SYNCHRONIZING", "SYNCHRONIZE_UNSUCCESSFUL", "CREATE_PENDING_AUTH", "UPDATE_PENDING_AUTH", "SYNCHRONIZE_PENDING_AUTH" ]
     },
     "ToolDefinition" : {
       "type" : "object",
@@ -440,32 +1081,33 @@
         "additionalProperties" : false
       } ]
     },
-    "MetadataConfiguration" : {
+    "TagsMap" : {
       "type" : "object",
-      "properties" : {
-        "AllowedRequestHeaders" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
-        },
-        "AllowedQueryParameters" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
-        },
-        "AllowedResponseHeaders" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
+      "description" : "Tags applied to the AWS-managed VPC Lattice resource gateway when it is created on your behalf (tag-on-create). Useful for cost allocation. These tags are forwarded to VPC Lattice and are not stored on the gateway target itself.",
+      "maxProperties" : 50,
+      "patternProperties" : {
+        "^[a-zA-Z0-9\\s._:/=+@-]{1,128}$" : {
+          "type" : "string",
+          "maxLength" : 256,
+          "minLength" : 0,
+          "pattern" : "^[a-zA-Z0-9\\s._:/=+@-]*$"
         }
       },
       "additionalProperties" : false
     }
   },
   "properties" : {
+    "AuthorizationData" : {
+      "$ref" : "#/definitions/AuthorizationData"
+    },
+    "CertificateConfigurations" : {
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/CertificateConfiguration"
+      },
+      "maxItems" : 1,
+      "minItems" : 1
+    },
     "CreatedAt" : {
       "type" : "string",
       "format" : "date-time"
@@ -485,11 +1127,11 @@
     },
     "GatewayArn" : {
       "type" : "string",
-      "pattern" : "^arn:aws(|-cn|-us-gov):bedrock-agentcore:[a-z0-9-]{1,20}:[0-9]{12}:gateway/([0-9a-z][-]?){1,100}-[a-z0-9]{10}$"
+      "pattern" : "^arn:(aws(-[a-z]+)*):bedrock-agentcore:[a-z0-9-]{1,20}:[0-9]{12}:gateway/(([0-9a-z][-]?){1,48}-[a-z0-9]{10}|[0-9]{12}-default-v1)$"
     },
     "GatewayIdentifier" : {
       "type" : "string",
-      "pattern" : "^([0-9a-z][-]?){1,100}-[0-9a-z]{10}$"
+      "pattern" : "^(([0-9a-z][-]?){1,100}-[0-9a-z]{10}|[0-9]{12}-default-v1)$"
     },
     "LastSynchronizedAt" : {
       "type" : "string",
@@ -501,6 +1143,18 @@
     "Name" : {
       "type" : "string",
       "pattern" : "^([0-9a-zA-Z][-]?){1,100}$"
+    },
+    "PrivateEndpoint" : {
+      "$ref" : "#/definitions/PrivateEndpoint"
+    },
+    "PrivateEndpointManagedResources" : {
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/ManagedResourceDetails"
+      }
+    },
+    "ProtocolType" : {
+      "$ref" : "#/definitions/TargetProtocolType"
     },
     "Status" : {
       "$ref" : "#/definitions/TargetStatus"
@@ -525,30 +1179,39 @@
       "format" : "date-time"
     }
   },
-  "required" : [ "Name", "TargetConfiguration" ],
+  "required" : [ "TargetConfiguration" ],
   "createOnlyProperties" : [ "/properties/GatewayIdentifier" ],
-  "readOnlyProperties" : [ "/properties/CreatedAt", "/properties/GatewayArn", "/properties/LastSynchronizedAt", "/properties/Status", "/properties/StatusReasons", "/properties/TargetId", "/properties/UpdatedAt" ],
+  "readOnlyProperties" : [ "/properties/AuthorizationData", "/properties/CreatedAt", "/properties/GatewayArn", "/properties/LastSynchronizedAt", "/properties/PrivateEndpointManagedResources", "/properties/ProtocolType", "/properties/Status", "/properties/StatusReasons", "/properties/TargetId", "/properties/UpdatedAt" ],
   "primaryIdentifier" : [ "/properties/GatewayIdentifier", "/properties/TargetId" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "apigateway:GET", "bedrock-agentcore:CreateGatewayTarget", "bedrock-agentcore:GetGatewayTarget", "bedrock-agentcore:GetResourceOauth2Token", "bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:SynchronizeGatewayTargets", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants", "s3:GetObject", "secretsmanager:GetSecretValue" ]
+      "permissions" : [ "apigateway:GET", "bedrock-agentcore:CreateGatewayTarget", "bedrock-agentcore:GetAgentRuntime", "bedrock-agentcore:GetGatewayTarget", "bedrock-agentcore:GetResourceOauth2Token", "bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:GetWorkloadAccessTokenForUserId", "bedrock-agentcore:SynchronizeGatewayTargets", "bedrock-mantle:GetModel", "bedrock-mantle:ListModels", "bedrock:ListCustomModelDeployments", "bedrock:ListFoundationModels", "bedrock:ListImportedModels", "bedrock:ListInferenceProfiles", "bedrock:ListMarketplaceModelEndpoints", "bedrock:ListPromptRouters", "bedrock:ListProvisionedModelThroughputs", "ec2:CreateNetworkInterface", "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs", "iam:CreateServiceLinkedRole", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants", "s3:GetObject", "secretsmanager:GetSecretValue", "vpc-lattice:AssociateViaAWSService", "vpc-lattice:CreateResourceConfiguration", "vpc-lattice:CreateResourceGateway", "vpc-lattice:CreateServiceNetworkResourceAssociation", "vpc-lattice:DeleteResourceConfiguration", "vpc-lattice:DeleteResourceGateway", "vpc-lattice:DeleteServiceNetworkResourceAssociation", "vpc-lattice:GetResourceConfiguration", "vpc-lattice:GetServiceNetworkResourceAssociation", "vpc-lattice:ListServiceNetworkResourceAssociations" ]
+    },
+    "delete" : {
+      "permissions" : [ "bedrock-agentcore:DeleteGatewayTarget", "bedrock-agentcore:GetGatewayTarget", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants", "vpc-lattice:DeleteResourceConfiguration", "vpc-lattice:DeleteResourceGateway", "vpc-lattice:DeleteServiceNetworkResourceAssociation" ]
+    },
+    "list" : {
+      "permissions" : [ "bedrock-agentcore:ListGatewayTargets" ],
+      "handlerSchema" : {
+        "properties" : {
+          "GatewayIdentifier" : {
+            "$ref" : "resource-schema.json#/properties/GatewayIdentifier"
+          }
+        },
+        "required" : [ "GatewayIdentifier" ]
+      }
     },
     "read" : {
       "permissions" : [ "bedrock-agentcore:GetGatewayTarget" ]
     },
     "update" : {
-      "permissions" : [ "apigateway:GET", "bedrock-agentcore:GetGatewayTarget", "bedrock-agentcore:GetResourceOauth2Token", "bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:SynchronizeGatewayTargets", "bedrock-agentcore:UpdateGatewayTarget", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants", "s3:GetObject", "secretsmanager:GetSecretValue" ]
-    },
-    "delete" : {
-      "permissions" : [ "bedrock-agentcore:DeleteGatewayTarget", "bedrock-agentcore:GetGatewayTarget", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants" ]
-    },
-    "list" : {
-      "permissions" : [ "bedrock-agentcore:ListGatewayTargets" ]
+      "permissions" : [ "apigateway:GET", "bedrock-agentcore:GetAgentRuntime", "bedrock-agentcore:GetGatewayTarget", "bedrock-agentcore:GetResourceOauth2Token", "bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:GetWorkloadAccessTokenForUserId", "bedrock-agentcore:SynchronizeGatewayTargets", "bedrock-agentcore:UpdateGatewayTarget", "bedrock-mantle:GetModel", "bedrock-mantle:ListModels", "bedrock:ListCustomModelDeployments", "bedrock:ListFoundationModels", "bedrock:ListImportedModels", "bedrock:ListInferenceProfiles", "bedrock:ListMarketplaceModelEndpoints", "bedrock:ListPromptRouters", "bedrock:ListProvisionedModelThroughputs", "ec2:CreateNetworkInterface", "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs", "iam:CreateServiceLinkedRole", "kms:Decrypt", "kms:GenerateDataKey", "kms:ListGrants", "s3:GetObject", "secretsmanager:GetSecretValue", "vpc-lattice:AssociateViaAWSService", "vpc-lattice:CreateResourceConfiguration", "vpc-lattice:CreateResourceGateway", "vpc-lattice:CreateServiceNetworkResourceAssociation", "vpc-lattice:DeleteResourceConfiguration", "vpc-lattice:DeleteResourceGateway", "vpc-lattice:DeleteServiceNetworkResourceAssociation", "vpc-lattice:GetResourceConfiguration", "vpc-lattice:GetServiceNetworkResourceAssociation", "vpc-lattice:ListServiceNetworkResourceAssociations" ]
     }
   },
   "additionalProperties" : false,
   "tagging" : {
     "taggable" : false,
     "cloudFormationSystemTags" : false
-  }
+  },
+  "writeOnlyProperties" : [ "/properties/PrivateEndpoint/ManagedVpcResource/Tags" ]
 }

@@ -14,12 +14,12 @@
     "ResourceType" : {
       "description" : "Resource Type associated with the Telemetry Rule",
       "type" : "string",
-      "enum" : [ "AWS::EC2::VPC", "AWS::WAFv2::WebACL", "AWS::CloudTrail", "AWS::EKS::Cluster", "AWS::ElasticLoadBalancingV2::LoadBalancer", "AWS::EC2::Instance", "AWS::BedrockAgentCore::Runtime", "AWS::BedrockAgentCore::Browser", "AWS::BedrockAgentCore::CodeInterpreter" ]
+      "enum" : [ "AWS::EC2::VPC", "AWS::WAFv2::WebACL", "AWS::CloudTrail", "AWS::EKS::Cluster", "AWS::ElasticLoadBalancingV2::LoadBalancer", "AWS::EC2::Instance", "AWS::BedrockAgentCore::Runtime", "AWS::BedrockAgentCore::Browser", "AWS::BedrockAgentCore::CodeInterpreter", "AWS::SecurityHub::Hub", "AWS::SecurityHub::HubV2", "AWS::S3::Bucket", "AWS::MSK::Cluster", "AWS::CloudFront::Distribution", "AWS::CloudWatch::OTelEnrichment", "AWS::Bedrock::KnowledgeBase", "AWS::BedrockAgentCore::Memory", "AWS::BedrockAgentCore::Gateway", "AWS::BedrockAgentCore::WorkloadIdentity", "AWS::BedrockAgentCore::PaymentManager", "AWS::XRay::TransactionSearchConfig" ]
     },
     "TelemetryType" : {
       "description" : "Telemetry Type associated with the Telemetry Rule",
       "type" : "string",
-      "enum" : [ "Logs", "Traces", "Metrics" ]
+      "enum" : [ "Logs", "Traces", "Metrics", "Insights" ]
     },
     "Scope" : {
       "description" : "Selection Criteria on scope level for rule application",
@@ -28,6 +28,11 @@
     "SelectionCriteria" : {
       "description" : "Selection Criteria on resource level for rule application",
       "type" : "string"
+    },
+    "AllowFieldUpdates" : {
+      "description" : "When true, configuration drift in managed telemetry resources will be detected and remediated for resource-level fields.",
+      "type" : "boolean",
+      "default" : false
     },
     "DestinationType" : {
       "description" : "Type of telemetry destination",
@@ -41,6 +46,13 @@
     "RetentionInDays" : {
       "description" : "Number of days to retain the telemetry data in the specified destination",
       "type" : "integer"
+    },
+    "KmsKeyArn" : {
+      "description" : "The Amazon Resource Name (ARN) of the customer-managed AWS KMS key used to encrypt the destination log groups specified in the Telemetry Rule.",
+      "type" : "string",
+      "minLength" : 1,
+      "maxLength" : 2048,
+      "pattern" : "^arn:aws[a-zA-Z-]*:kms:[a-z0-9-]+:\\d{12}:key/(mrk-)?[a-f0-9-]+$"
     },
     "VPCFlowLogParameters" : {
       "description" : "Telemetry parameters for VPC Flow logs",
@@ -130,6 +142,18 @@
         }
       }
     },
+    "MskMonitoringParameters" : {
+      "description" : "Configuration parameters for Amazon MSK cluster monitoring.",
+      "type" : "object",
+      "properties" : {
+        "EnhancedMonitoring" : {
+          "description" : "The level of enhanced monitoring for the MSK cluster.",
+          "type" : "string",
+          "enum" : [ "DEFAULT", "PER_BROKER", "PER_TOPIC_PER_BROKER", "PER_TOPIC_PER_PARTITION" ]
+        }
+      },
+      "additionalProperties" : false
+    },
     "TelemetryDestinationConfiguration" : {
       "description" : "The destination configuration for telemetry data",
       "type" : "object",
@@ -143,6 +167,9 @@
         "RetentionInDays" : {
           "$ref" : "#/definitions/RetentionInDays"
         },
+        "KmsKeyArn" : {
+          "$ref" : "#/definitions/KmsKeyArn"
+        },
         "VPCFlowLogParameters" : {
           "$ref" : "#/definitions/VPCFlowLogParameters"
         },
@@ -155,22 +182,26 @@
         "WAFLoggingParameters" : {
           "$ref" : "#/definitions/WAFLoggingParameters"
         },
+        "MskMonitoringParameters" : {
+          "$ref" : "#/definitions/MskMonitoringParameters"
+        },
         "LogDeliveryParameters" : {
-          "description" : "Parameters for BedrockAgentCore log delivery",
+          "description" : "Parameters for log delivery configuration",
           "type" : "object",
           "properties" : {
             "LogTypes" : {
-              "description" : "Types of logs to deliver for BedrockAgentCore resources",
+              "description" : "Types of logs to deliver",
               "type" : "array",
               "uniqueItems" : true,
               "insertionOrder" : false,
               "minItems" : 1,
               "items" : {
                 "type" : "string",
-                "enum" : [ "APPLICATION_LOGS", "USAGE_LOGS" ]
+                "enum" : [ "APPLICATION_LOGS", "USAGE_LOGS", "SECURITY_FINDING_LOGS", "S3_SERVER_ACCESS_LOGS", "ACCESS_LOGS", "CONNECTION_LOGS", "ALB_ACCESS_LOGS", "ALB_CONNECTION_LOGS", "ALB_HEALTH_CHECK_LOGS" ]
               }
             }
-          }
+          },
+          "additionalProperties" : false
         }
       },
       "required" : [ ],
@@ -194,6 +225,22 @@
         },
         "SelectionCriteria" : {
           "$ref" : "#/definitions/SelectionCriteria"
+        },
+        "AllowFieldUpdates" : {
+          "$ref" : "#/definitions/AllowFieldUpdates"
+        },
+        "Regions" : {
+          "description" : "List of AWS region codes where the rule should be replicated",
+          "type" : "array",
+          "uniqueItems" : true,
+          "insertionOrder" : false,
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "AllRegions" : {
+          "description" : "When true, the rule is replicated to all supported regions",
+          "type" : "boolean"
         }
       },
       "required" : [ "ResourceType", "TelemetryType" ],
@@ -444,6 +491,25 @@
       "description" : "The telemetry source type that goes into the array.",
       "type" : "string",
       "enum" : [ "VPC_FLOW_LOGS", "ROUTE53_RESOLVER_QUERY_LOGS", "EKS_AUDIT_LOGS", "EKS_AUTHENTICATOR_LOGS", "EKS_CONTROLLER_MANAGER_LOGS", "EKS_SCHEDULER_LOGS", "EKS_API_LOGS" ]
+    },
+    "RegionStatus" : {
+      "description" : "Status of a telemetry rule in a specific region",
+      "type" : "object",
+      "properties" : {
+        "Region" : {
+          "description" : "The AWS region code",
+          "type" : "string"
+        },
+        "Status" : {
+          "description" : "The replication status of the rule in this region",
+          "type" : "string"
+        },
+        "RuleArn" : {
+          "description" : "The ARN of the rule in this region",
+          "type" : "string"
+        }
+      },
+      "additionalProperties" : false
     }
   },
   "properties" : {
@@ -472,25 +538,34 @@
       "items" : {
         "$ref" : "#/definitions/Tag"
       }
+    },
+    "RegionStatuses" : {
+      "description" : "Per-region replication status of the rule",
+      "type" : "array",
+      "insertionOrder" : false,
+      "items" : {
+        "$ref" : "#/definitions/RegionStatus"
+      }
     }
   },
   "additionalProperties" : false,
   "required" : [ "RuleName", "Rule" ],
-  "createOnlyProperties" : [ "/properties/RuleName" ],
-  "readOnlyProperties" : [ "/properties/RuleArn" ],
+  "createOnlyProperties" : [ "/properties/RuleName", "/properties/Rule/AllRegions" ],
+  "writeOnlyProperties" : [ "/properties/Rule/Regions" ],
+  "readOnlyProperties" : [ "/properties/RuleArn", "/properties/RegionStatuses" ],
   "primaryIdentifier" : [ "/properties/RuleArn" ],
   "handlers" : {
     "create" : {
-      "permissions" : [ "observabilityadmin:CreateTelemetryRule", "observabilityadmin:GetTelemetryRule", "observabilityadmin:TagResource", "observabilityadmin:ListTagsForResource", "observabilityadmin:GetTelemetryEvaluationStatus", "iam:CreateServiceLinkedRole", "xray:GetTraceSegmentDestination" ]
+      "permissions" : [ "observabilityadmin:CreateTelemetryRule", "observabilityadmin:GetTelemetryRule", "observabilityadmin:TagResource", "observabilityadmin:ListTagsForResource", "observabilityadmin:GetTelemetryEvaluationStatus", "iam:CreateServiceLinkedRole", "xray:GetTraceSegmentDestination", "kms:DescribeKey" ]
     },
     "read" : {
       "permissions" : [ "observabilityadmin:GetTelemetryRule", "observabilityadmin:ListTagsForResource", "observabilityadmin:GetTelemetryEvaluationStatus" ]
     },
     "update" : {
-      "permissions" : [ "observabilityadmin:UpdateTelemetryRule", "observabilityadmin:GetTelemetryRule", "observabilityadmin:TagResource", "observabilityadmin:UntagResource", "observabilityadmin:ListTagsForResource", "observabilityadmin:GetTelemetryEvaluationStatus", "xray:GetTraceSegmentDestination" ]
+      "permissions" : [ "observabilityadmin:UpdateTelemetryRule", "observabilityadmin:GetTelemetryRule", "observabilityadmin:TagResource", "observabilityadmin:UntagResource", "observabilityadmin:ListTagsForResource", "observabilityadmin:GetTelemetryEvaluationStatus", "xray:GetTraceSegmentDestination", "kms:DescribeKey" ]
     },
     "delete" : {
-      "permissions" : [ "observabilityadmin:DeleteTelemetryRule", "observabilityadmin:GetTelemetryEvaluationStatus" ]
+      "permissions" : [ "observabilityadmin:DeleteTelemetryRule", "observabilityadmin:GetTelemetryRule", "observabilityadmin:GetTelemetryEvaluationStatus" ]
     },
     "list" : {
       "permissions" : [ "observabilityadmin:ListTelemetryRules", "observabilityadmin:GetTelemetryEvaluationStatus" ]

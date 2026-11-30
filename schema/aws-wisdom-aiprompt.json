@@ -7,6 +7,32 @@
       "type" : "string",
       "enum" : [ "ANTHROPIC_CLAUDE_MESSAGES", "ANTHROPIC_CLAUDE_TEXT_COMPLETIONS", "MESSAGES", "TEXT_COMPLETIONS" ]
     },
+    "AIPromptInferenceConfiguration" : {
+      "type" : "object",
+      "properties" : {
+        "Temperature" : {
+          "type" : "number",
+          "minimum" : 0,
+          "maximum" : 1
+        },
+        "TopP" : {
+          "type" : "number",
+          "minimum" : 0,
+          "maximum" : 1
+        },
+        "TopK" : {
+          "type" : "integer",
+          "minimum" : 0,
+          "maximum" : 200
+        },
+        "MaxTokensToSample" : {
+          "type" : "integer",
+          "minimum" : 1,
+          "maximum" : 4096
+        }
+      },
+      "additionalProperties" : false
+    },
     "AIPromptTemplateConfiguration" : {
       "type" : "object",
       "oneOf" : [ {
@@ -45,7 +71,7 @@
       "properties" : {
         "Text" : {
           "type" : "string",
-          "maxLength" : 200000,
+          "maxLength" : 1000000,
           "minLength" : 1
         }
       },
@@ -60,7 +86,7 @@
     },
     "AIPromptArn" : {
       "type" : "string",
-      "pattern" : "^arn:[a-z-]*?:wisdom:[a-z0-9-]*?:[0-9]{12}:[a-z-]*?/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}){0,2}$"
+      "pattern" : "^arn:[a-z-]*?:wisdom:[a-z0-9-]*?:[0-9]{12}:[a-z-]*?/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}){0,2}(:[A-Z0-9_$]+){0,1}$"
     },
     "ApiFormat" : {
       "$ref" : "#/definitions/AIPromptAPIFormat"
@@ -95,6 +121,9 @@
     },
     "TemplateConfiguration" : {
       "$ref" : "#/definitions/AIPromptTemplateConfiguration"
+    },
+    "InferenceConfiguration" : {
+      "$ref" : "#/definitions/AIPromptInferenceConfiguration"
     },
     "TemplateType" : {
       "$ref" : "#/definitions/AIPromptTemplateType"

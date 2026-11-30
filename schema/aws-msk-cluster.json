@@ -65,6 +65,9 @@
     },
     "Rebalancing" : {
       "$ref" : "#/definitions/Rebalancing"
+    },
+    "ZookeeperAccess" : {
+      "$ref" : "#/definitions/ZookeeperAccess"
     }
   },
   "definitions" : {
@@ -83,6 +86,21 @@
         }
       },
       "required" : [ "Enabled" ]
+    },
+    "AuthorizerLogs" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "S3" : {
+          "$ref" : "#/definitions/S3"
+        },
+        "CloudWatchLogs" : {
+          "$ref" : "#/definitions/CloudWatchLogs"
+        },
+        "Firehose" : {
+          "$ref" : "#/definitions/Firehose"
+        }
+      }
     },
     "BrokerLogs" : {
       "type" : "object",
@@ -266,7 +284,11 @@
         "InstanceType" : {
           "type" : "string",
           "minLength" : 5,
-          "maxLength" : 32
+          "maxLength" : 64
+        },
+        "TopicReassignment" : {
+          "type" : "string",
+          "enum" : [ "AUTO", "MANUAL" ]
         }
       },
       "required" : [ "ClientSubnets", "InstanceType" ]
@@ -460,9 +482,11 @@
       "properties" : {
         "BrokerLogs" : {
           "$ref" : "#/definitions/BrokerLogs"
+        },
+        "AuthorizerLogs" : {
+          "$ref" : "#/definitions/AuthorizerLogs"
         }
-      },
-      "required" : [ "BrokerLogs" ]
+      }
     },
     "EncryptionInTransit" : {
       "type" : "object",
@@ -476,12 +500,22 @@
           "enum" : [ "TLS", "TLS_PLAINTEXT", "PLAINTEXT" ]
         }
       }
+    },
+    "ZookeeperAccess" : {
+      "type" : "object",
+      "additionalProperties" : false,
+      "properties" : {
+        "Enabled" : {
+          "type" : "boolean"
+        }
+      }
     }
   },
   "required" : [ "BrokerNodeGroupInfo", "KafkaVersion", "NumberOfBrokerNodes", "ClusterName" ],
   "createOnlyProperties" : [ "/properties/BrokerNodeGroupInfo/BrokerAZDistribution", "/properties/BrokerNodeGroupInfo/ClientSubnets", "/properties/BrokerNodeGroupInfo/SecurityGroups", "/properties/EncryptionInfo/EncryptionAtRest", "/properties/EncryptionInfo/EncryptionInTransit/InCluster", "/properties/ClusterName" ],
   "primaryIdentifier" : [ "/properties/Arn" ],
   "readOnlyProperties" : [ "/properties/Arn", "/properties/CurrentVersion" ],
+  "writeOnlyProperties" : [ "/properties/ZookeeperAccess", "/properties/BrokerNodeGroupInfo/TopicReassignment" ],
   "tagging" : {
     "taggable" : true,
     "tagOnCreate" : true,
@@ -492,12 +526,12 @@
   },
   "handlers" : {
     "create" : {
-      "permissions" : [ "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs", "iam:AttachRolePolicy", "iam:CreateServiceLinkedRole", "iam:PutRolePolicy", "kms:CreateGrant", "kms:DescribeKey", "kafka:CreateCluster", "kafka:DescribeCluster", "kafka:TagResource", "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery", "logs:ListLogDeliveries", "s3:GetBucketPolicy", "s3:PutBucketPolicy", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups", "firehose:TagDeliveryStream", "acm-pca:GetCertificateAuthorityCertificate" ],
-      "timeoutInMinutes" : 120
+      "permissions" : [ "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs", "iam:AttachRolePolicy", "iam:CreateServiceLinkedRole", "iam:PutRolePolicy", "kms:CreateGrant", "kms:DescribeKey", "kafka:CreateCluster", "kafka:UpdateConnectivity", "kafka:DescribeClusterOperation", "kafka:DescribeCluster", "kafka:TagResource", "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery", "logs:ListLogDeliveries", "s3:GetBucketPolicy", "s3:PutBucketPolicy", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups", "firehose:TagDeliveryStream", "acm-pca:GetCertificateAuthorityCertificate" ],
+      "timeoutInMinutes" : 180
     },
     "update" : {
       "permissions" : [ "kafka:UpdateMonitoring", "kafka:UpdateClusterKafkaVersion", "kafka:UpdateClusterConfiguration", "kafka:UpdateBrokerType", "kafka:UpdateBrokerCount", "kafka:UpdateBrokerStorage", "kafka:UpdateStorage", "kafka:UpdateSecurity", "kafka:UpdateConnectivity", "kafka:UpdateRebalancing", "kafka:DescribeCluster", "kafka:DescribeClusterOperation", "kafka:TagResource", "kafka:UntagResource", "ec2:CreateTags", "ec2:DescribeSubnets", "ec2:DescribeVpcs", "ec2:DescribeSecurityGroups", "ec2:DescribeRouteTables", "iam:AttachRolePolicy", "iam:CreateServiceLinkedRole", "iam:PutRolePolicy", "kms:DescribeKey", "kms:CreateGrant", "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery", "logs:ListLogDeliveries", "s3:GetBucketPolicy", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups", "firehose:TagDeliveryStream", "acm-pca:GetCertificateAuthorityCertificate" ],
-      "timeoutInMinutes" : 720
+      "timeoutInMinutes" : 2160
     },
     "delete" : {
       "permissions" : [ "kafka:DeleteCluster", "kafka:DescribeCluster" ],

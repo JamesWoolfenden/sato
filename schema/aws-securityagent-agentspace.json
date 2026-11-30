@@ -207,7 +207,7 @@
     },
     "ProviderResource" : {
       "type" : "object",
-      "description" : "Selected Resource (eg: Code Repository) from an Integration",
+      "description" : "Selected Resource (eg: Code Repository, Document) from an Integration",
       "additionalProperties" : false,
       "properties" : {
         "GitHubRepository" : {
@@ -215,15 +215,55 @@
         },
         "GitHubCapabilities" : {
           "$ref" : "#/definitions/GitHubCapabilitiesResource"
+        },
+        "GitLabRepository" : {
+          "$ref" : "#/definitions/GitLabRepositoryResource"
+        },
+        "GitLabCapabilities" : {
+          "$ref" : "#/definitions/GitLabCapabilitiesResource"
+        },
+        "BitbucketRepository" : {
+          "$ref" : "#/definitions/BitbucketRepositoryResource"
+        },
+        "BitbucketCapabilities" : {
+          "$ref" : "#/definitions/BitbucketCapabilitiesResource"
+        },
+        "ConfluenceDocument" : {
+          "$ref" : "#/definitions/ConfluenceDocumentResource"
+        },
+        "ConfluenceCapabilities" : {
+          "$ref" : "#/definitions/ConfluenceCapabilitiesResource"
+        },
+        "AzureDevOpsRepository" : {
+          "$ref" : "#/definitions/AzureDevOpsRepositoryResource"
+        },
+        "AzureDevOpsCapabilities" : {
+          "$ref" : "#/definitions/AzureDevOpsCapabilitiesResource"
         }
       },
       "allOf" : [ {
         "oneOf" : [ {
           "required" : [ "GitHubRepository" ]
+        }, {
+          "required" : [ "GitLabRepository" ]
+        }, {
+          "required" : [ "BitbucketRepository" ]
+        }, {
+          "required" : [ "ConfluenceDocument" ]
+        }, {
+          "required" : [ "AzureDevOpsRepository" ]
         } ]
       }, {
         "oneOf" : [ {
           "required" : [ "GitHubCapabilities" ]
+        }, {
+          "required" : [ "GitLabCapabilities" ]
+        }, {
+          "required" : [ "BitbucketCapabilities" ]
+        }, {
+          "required" : [ "ConfluenceCapabilities" ]
+        }, {
+          "required" : [ "AzureDevOpsCapabilities" ]
         } ]
       } ]
     },
@@ -258,6 +298,150 @@
         }
       },
       "required" : [ "LeaveComments", "RemediateCode" ]
+    },
+    "GitLabRepositoryResource" : {
+      "type" : "object",
+      "description" : "GitLab repository details",
+      "additionalProperties" : false,
+      "properties" : {
+        "Name" : {
+          "type" : "string",
+          "description" : "GitLab project name"
+        },
+        "Namespace" : {
+          "type" : "string",
+          "description" : "GitLab project namespace (user, group, or subgroup path)"
+        }
+      },
+      "required" : [ "Name", "Namespace" ]
+    },
+    "GitLabCapabilitiesResource" : {
+      "type" : "object",
+      "description" : "GitLab repository capabilities",
+      "additionalProperties" : false,
+      "properties" : {
+        "LeaveComments" : {
+          "type" : "boolean",
+          "description" : "Enables Code Review in the repository"
+        },
+        "RemediateCode" : {
+          "type" : "boolean",
+          "description" : "Enables creation of merge requests with automated fixes"
+        }
+      }
+    },
+    "BitbucketRepositoryResource" : {
+      "type" : "object",
+      "description" : "Bitbucket repository details",
+      "additionalProperties" : false,
+      "properties" : {
+        "Name" : {
+          "type" : "string",
+          "description" : "Bitbucket repository name"
+        },
+        "Workspace" : {
+          "type" : "string",
+          "description" : "Bitbucket workspace slug owning the repository"
+        }
+      },
+      "required" : [ "Name", "Workspace" ]
+    },
+    "BitbucketCapabilitiesResource" : {
+      "type" : "object",
+      "description" : "Bitbucket repository capabilities",
+      "additionalProperties" : false,
+      "properties" : {
+        "LeaveComments" : {
+          "type" : "boolean",
+          "description" : "Enables Code Review in the repository"
+        },
+        "RemediateCode" : {
+          "type" : "boolean",
+          "description" : "Enables creation of pull requests with automated fixes"
+        }
+      }
+    },
+    "AzureDevOpsRepositoryResource" : {
+      "type" : "object",
+      "description" : "Azure DevOps repository details",
+      "additionalProperties" : false,
+      "properties" : {
+        "Name" : {
+          "type" : "string",
+          "description" : "Azure DevOps repository name"
+        },
+        "Project" : {
+          "type" : "string",
+          "description" : "Azure DevOps project that owns the repository"
+        },
+        "Organization" : {
+          "type" : "string",
+          "description" : "Read-only Azure DevOps organization that owns the repository, populated from service-side metadata"
+        }
+      },
+      "required" : [ "Name", "Project" ]
+    },
+    "AzureDevOpsCapabilitiesResource" : {
+      "type" : "object",
+      "description" : "Azure DevOps repository capabilities",
+      "additionalProperties" : false,
+      "properties" : {
+        "LeaveComments" : {
+          "type" : "boolean",
+          "description" : "Enables Code Review in the repository"
+        },
+        "RemediateCode" : {
+          "type" : "boolean",
+          "description" : "Enables creation of pull requests with automated fixes"
+        }
+      }
+    },
+    "ConfluenceDocumentResource" : {
+      "type" : "object",
+      "description" : "Confluence document details",
+      "additionalProperties" : false,
+      "properties" : {
+        "Name" : {
+          "type" : "string",
+          "description" : "Customer-supplied logical name for the Confluence document"
+        },
+        "SpaceKey" : {
+          "type" : "string",
+          "description" : "Confluence space key containing the document"
+        },
+        "PageId" : {
+          "type" : "string",
+          "description" : "Confluence page identifier"
+        },
+        "Title" : {
+          "type" : "string",
+          "description" : "Read-only human-readable title of the page, populated from service-side metadata"
+        },
+        "SpaceTitle" : {
+          "type" : "string",
+          "description" : "Read-only human-readable title of the containing space, populated from service-side metadata"
+        }
+      },
+      "required" : [ "Name", "SpaceKey", "PageId" ]
+    },
+    "ConfluenceCapabilitiesResource" : {
+      "type" : "object",
+      "description" : "Confluence document capabilities",
+      "additionalProperties" : false,
+      "properties" : {
+        "FetchDocument" : {
+          "type" : "boolean",
+          "description" : "Enables read access to the document content"
+        },
+        "CreateDocument" : {
+          "type" : "boolean",
+          "description" : "Enables creation of new Confluence documents in the same space"
+        },
+        "UpdateDocument" : {
+          "type" : "boolean",
+          "description" : "Enables updates to the document"
+        }
+      }
     }
   },
   "required" : [ "Name" ],
@@ -271,7 +455,7 @@
   },
   "primaryIdentifier" : [ "/properties/AgentSpaceId" ],
   "createOnlyProperties" : [ "/properties/KmsKeyId" ],
-  "readOnlyProperties" : [ "/properties/AgentSpaceId", "/properties/CreatedAt", "/properties/UpdatedAt" ],
+  "readOnlyProperties" : [ "/properties/AgentSpaceId", "/properties/CreatedAt", "/properties/UpdatedAt", "/properties/IntegratedResources/*/ProviderResources/*/ConfluenceDocument/Title", "/properties/IntegratedResources/*/ProviderResources/*/ConfluenceDocument/SpaceTitle", "/properties/IntegratedResources/*/ProviderResources/*/AzureDevOpsRepository/Organization" ],
   "handlers" : {
     "create" : {
       "permissions" : [ "securityagent:CreateAgentSpace", "securityagent:BatchGetAgentSpaces", "securityagent:TagResource", "securityagent:ListTagsForResource", "securityagent:UpdateIntegratedResources", "securityagent:ListIntegratedResources", "iam:PassRole", "kms:DescribeKey", "kms:GenerateDataKeyWithoutPlaintext", "kms:Decrypt", "kms:ReEncryptFrom", "kms:ReEncryptTo" ]

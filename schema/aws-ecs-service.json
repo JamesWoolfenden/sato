@@ -14,6 +14,7 @@
   "primaryIdentifier" : [ "/properties/ServiceArn", "/properties/Cluster" ],
   "conditionalCreateOnlyProperties" : [ "/properties/LaunchType" ],
   "propertyTransform" : {
+    "/properties/PlacementStrategies/*/Field" : "Field $OR (Field = \"host\" ? \"instanceId\" : ($lowercase(Field) in [\"cpu\", \"memory\", \"gpu\"] ? $uppercase(Field) : Field))",
     "/properties/TaskDefinition" : "TaskDefinition $OR $join([\"arn:(aws)[-]{0,1}[a-z]{0,3}[-]{0,1}[a-z]{0,3}:ecs:[a-z0-9-]+:[0-9]{12}:task-definition/\", $contains(TaskDefinition,\":\")?TaskDefinition:$join([TaskDefinition, \":[0-9]+\"])])",
     "/properties/Role" : "Role $OR $join([\"arn:(aws)[-]{0,1}[a-z]{0,3}[-]{0,1}[a-z]{0,3}:iam::[0-9]{12}[:]role/{1}\", Role])"
   },
@@ -37,7 +38,7 @@
       "timeoutInMinutes" : 30
     }
   },
-  "writeOnlyProperties" : [ "/properties/ServiceConnectConfiguration", "/properties/VolumeConfigurations", "/properties/ForceNewDeployment" ],
+  "writeOnlyProperties" : [ "/properties/GatewayConnectors", "/properties/ServiceConnectConfiguration", "/properties/VolumeConfigurations", "/properties/ForceNewDeployment", "/properties/Monitoring" ],
   "additionalProperties" : false,
   "definitions" : {
     "TimeoutConfiguration" : {
@@ -52,6 +53,28 @@
         "IdleTimeoutSeconds" : {
           "description" : "The amount of time in seconds a connection will stay active while idle. A value of ``0`` can be set to disable ``idleTimeout``.\n The ``idleTimeout`` default for ``HTTP``/``HTTP2``/``GRPC`` is 5 minutes.\n The ``idleTimeout`` default for ``TCP`` is 1 hour.",
           "type" : "integer"
+        }
+      }
+    },
+    "DeploymentEarlySuccessCriteria" : {
+      "description" : "You can use early success criteria only with rolling deployment strategy.\n  The configuration that determines when a rolling update deployment is considered successful. Early success criteria defines the percentage of tasks that must be healthy before a deployment completes. It also controls whether Amazon ECS must remove the previous tasks before a deployment completes.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "SourceServiceRevisionCleanup" : {
+          "description" : "The time when Amazon ECS removes the source revisions' tasks relative to deployment completion. The valid values are:\n  +  ``BLOCKING``—Amazon ECS removes the previous tasks before it marks the deployment as successful.\n  +  ``DEFERRED``—Amazon ECS marks the deployment successful, and then removes the previous tasks in the background.",
+          "type" : "string",
+          "enum" : [ "BLOCKING", "DEFERRED" ]
+        },
+        "HealthyPercent" : {
+          "maximum" : 100,
+          "description" : "The percentage of healthy tasks that the target service revision must reach before Amazon ECS considers the deployment successful. This percentage is relative to the service's ``desiredCount`` and must be an integer between ``0`` and ``100``. This value must be greater than or equal to the ``minimumHealthyPercent`` value.\n After this percentage of tasks is healthy and the bake time elapses, Amazon ECS completes the deployment. Amazon ECS continues to scale the target service revision to 100 percent in the background.",
+          "type" : "integer",
+          "minimum" : 0
+        },
+        "Enable" : {
+          "description" : "Specifies whether to use the early success criteria for the service deployment. When set to ``false``, the deployment uses the default behavior, where Amazon ECS considers the deployment successful when the target service revision fully stabilizes and the previous tasks are removed. The default value is ``false``.\n When set to ``true``, Amazon ECS monitors the deployment to meet early success criteria. You must also specify ``healthyPercent`` and ``sourceServiceRevisionCleanup``.",
+          "type" : "boolean"
         }
       }
     },
@@ -82,6 +105,10 @@
         "RoleArn" : {
           "description" : "The ARN of the IAM role to associate with this VPC Lattice configuration. This is the Amazon ECS infrastructure IAM role that is used to manage your VPC Lattice infrastructure.",
           "type" : "string"
+        },
+        "AdvancedConfiguration" : {
+          "description" : "",
+          "$ref" : "#/definitions/VpcLatticeAdvancedConfiguration"
         }
       },
       "required" : [ "RoleArn", "TargetGroupArn", "PortName" ]
@@ -180,6 +207,42 @@
       },
       "required" : [ "Port" ]
     },
+    "MetricConfiguration" : {
+      "description" : "The configuration for a specific set of metrics to collect for a service.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "ResolutionSeconds" : {
+          "description" : "The resolution, in seconds, at which to collect the metrics. The valid values are ``20`` and ``60``.",
+          "type" : "integer",
+          "enum" : [ 20, 60 ]
+        },
+        "MetricNames" : {
+          "minItems" : 1,
+          "maxItems" : 2,
+          "uniqueItems" : true,
+          "description" : "The list of metric names to configure. The supported metric names are ``CPUUtilization`` and ``MemoryUtilization``.",
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "enum" : [ "CPUUtilization", "MemoryUtilization" ]
+          }
+        }
+      },
+      "required" : [ "MetricNames", "ResolutionSeconds" ]
+    },
+    "GatewayConnectorDeregistrationDelay" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "TimeoutSeconds" : {
+          "maximum" : 3600,
+          "type" : "integer",
+          "minimum" : 0
+        }
+      }
+    },
     "ServiceVolumeConfiguration" : {
       "description" : "The configuration for a volume specified in the task definition as a volume that is configured at launch time. Currently, the only supported volume type is an Amazon EBS volume.",
       "additionalProperties" : false,
@@ -224,8 +287,16 @@
       "additionalProperties" : false,
       "type" : "object",
       "properties" : {
+        "ThresholdConfiguration" : {
+          "description" : "The threshold configuration that controls when the deployment circuit breaker triggers. The ``type`` and ``value`` together determine how many task failures are tolerated before the circuit breaker activates.",
+          "$ref" : "#/definitions/ThresholdConfiguration"
+        },
         "Enable" : {
           "description" : "Determines whether to use the deployment circuit breaker logic for the service.",
+          "type" : "boolean"
+        },
+        "ResetOnHealthyTask" : {
+          "description" : "Specifies whether the deployment circuit breaker resets its failure count when a task reaches a healthy state. When set to ``true``, a task that reaches a healthy state resets the failure count to ``0``. When set to ``false``, Amazon ECS does not reset the failure count. The default is ``true``.",
           "type" : "boolean"
         },
         "Rollback" : {
@@ -234,6 +305,24 @@
         }
       },
       "required" : [ "Enable", "Rollback" ]
+    },
+    "HookTimeoutConfig" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Action" : {
+          "description" : "",
+          "type" : "string",
+          "enum" : [ "ROLLBACK", "CONTINUE" ]
+        },
+        "TimeoutInMinutes" : {
+          "maximum" : 20160,
+          "description" : "",
+          "type" : "integer",
+          "minimum" : 1
+        }
+      }
     },
     "EBSTagSpecification" : {
       "description" : "The tag specifications of an Amazon EBS volume.",
@@ -361,6 +450,25 @@
         }
       }
     },
+    "VpcLatticeAdvancedConfiguration" : {
+      "description" : "The advanced settings for VPC Lattice used in blue/green deployments. Specify the alternate target group and listener rules required for traffic shifting during blue/green deployments. For more information, see [Required resources for Amazon ECS blue/green deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/blue-green-deployment-implementation.html) in the *Amazon Elastic Container Service Developer Guide*.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "TestListenerRule" : {
+          "description" : "The Amazon Resource Name (ARN) that identifies the test listener rule or listener for routing test traffic.",
+          "type" : "string"
+        },
+        "AlternateTargetGroupArn" : {
+          "description" : "The Amazon Resource Name (ARN) of the alternate target group associated with the VPC Lattice Configuration for Amazon ECS blue/green deployments.",
+          "type" : "string"
+        },
+        "ProductionListenerRule" : {
+          "description" : "The Amazon Resource Name (ARN) that identifies the production listener rule or listener for routing production traffic.",
+          "type" : "string"
+        }
+      }
+    },
     "DeploymentAlarms" : {
       "description" : "One of the methods which provide a way for you to quickly identify when a deployment has failed, and then to optionally roll back the failure to the last working deployment.\n When the alarms are generated, Amazon ECS sets the service deployment to failed. Set the rollback parameter to have Amazon ECS to roll back your service to the last completed deployment after a failure.\n You can only use the ``DeploymentAlarms`` method to detect failures when the ``DeploymentController`` is set to ``ECS``.\n For more information, see [Rolling update](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html) in the *Amazon Elastic Container Service Developer Guide*.",
       "additionalProperties" : false,
@@ -402,6 +510,23 @@
       },
       "required" : [ "Format" ]
     },
+    "MonitoringConfiguration" : {
+      "description" : "The optional monitoring configuration for a service, which defines the resolution for the service-level ``CPUUtilization`` and ``MemoryUtilization`` Amazon CloudWatch metrics. When not specified, Amazon ECS uses the default resolution of ``60`` seconds.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "MetricConfigurations" : {
+          "minItems" : 1,
+          "maxItems" : 2,
+          "description" : "The list of metric configurations for the service monitoring.",
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/MetricConfiguration"
+          }
+        }
+      },
+      "required" : [ "MetricConfigurations" ]
+    },
     "LoadBalancer" : {
       "description" : "The ``LoadBalancer`` property specifies details on a load balancer that is used with a service.\n If the service is using the ``CODE_DEPLOY`` deployment controller, the service is required to use either an Application Load Balancer or Network Load Balancer. When you are creating an ACDlong deployment group, you specify two target groups (referred to as a ``targetGroupPair``). Each target group binds to a separate task set in the deployment. The load balancer can also have up to two listeners, a required listener for production traffic and an optional listener that allows you to test new revisions of the service before routing production traffic to it.\n Services with tasks that use the ``awsvpc`` network mode (for example, those with the Fargate launch type) only support Application Load Balancers and Network Load Balancers. Classic Load Balancers are not supported. Also, when you create any target groups for these services, you must choose ``ip`` as the target type, not ``instance``. Tasks that use the ``awsvpc`` network mode are associated with an elastic network interface, not an Amazon EC2 instance.",
       "additionalProperties" : false,
@@ -439,6 +564,15 @@
           "type" : "array",
           "items" : {
             "$ref" : "#/definitions/ServiceConnectService"
+          }
+        },
+        "ContainerConfigurations" : {
+          "minItems" : 0,
+          "maxItems" : 10,
+          "description" : "",
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/definitions/ServiceConnectContainerConfiguration"
           }
         },
         "AccessLogConfiguration" : {
@@ -481,21 +615,30 @@
       "required" : [ "IssuerCertificateAuthority" ]
     },
     "DeploymentLifecycleHook" : {
-      "description" : "A deployment lifecycle hook runs custom logic at specific stages of the deployment process. Currently, you can use Lambda functions as hook targets.\n For more information, see [Lifecycle hooks for Amazon ECS service deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-lifecycle-hooks.html) in the *Amazon Elastic Container Service Developer Guide*.",
+      "description" : "A deployment lifecycle hook runs custom logic or pauses the deployment at specific stages of the deployment process. You can use Lambda functions or pause hooks as hook targets.\n For more information, see [Lifecycle hooks for Amazon ECS service deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-lifecycle-hooks.html) in the *Amazon Elastic Container Service Developer Guide*.",
       "additionalProperties" : false,
       "type" : "object",
       "properties" : {
+        "TimeoutConfiguration" : {
+          "description" : "The timeout configuration for the lifecycle hook. This specifies how long Amazon ECS waits before taking the timeout action if the hook is not resolved.",
+          "$ref" : "#/definitions/HookTimeoutConfig"
+        },
         "LifecycleStages" : {
           "minItems" : 1,
-          "description" : "The lifecycle stages at which to run the hook. Choose from these valid values:\n  +  RECONCILE_SERVICE\n The reconciliation stage that only happens when you start a new service deployment with more than 1 service revision in an ACTIVE state.\n You can use a lifecycle hook for this stage.\n  +  PRE_SCALE_UP\n The green service revision has not started. The blue service revision is handling 100% of the production traffic. There is no test traffic.\n You can use a lifecycle hook for this stage.\n  +  POST_SCALE_UP\n The green service revision has started. The blue service revision is handling 100% of the production traffic. There is no test traffic.\n You can use a lifecycle hook for this stage.\n  +  TEST_TRAFFIC_SHIFT\n The blue and green service revisions are running. The blue service revision handles 100% of the production traffic. The green service revision is migrating from 0% to 100% of test traffic.\n You can use a lifecycle hook for this stage.\n  +  POST_TEST_TRAFFIC_SHIFT\n The test traffic shift is complete. The green service revision handles 100% of the test traffic.\n You can use a lifecycle hook for this stage.\n  +  PRODUCTION_TRAFFIC_SHIFT\n Production traffic is shifting to the green service revision. The green service revision is migrating from 0% to 100% of production traffic.\n You can use a lifecycle hook for this stage.\n  +  POST_PRODUCTION_TRAFFIC_SHIFT\n The production traffic shift is complete.\n You can use a lifecycle hook for this stage.\n  \n You must provide this parameter when configuring a deployment lifecycle hook.",
+          "description" : "The lifecycle stages at which to run the hook. Choose from these valid values:\n  +  RECONCILE_SERVICE\n The reconciliation stage that only happens when you start a new service deployment with more than 1 service revision in an ACTIVE state.\n You can use a lifecycle hook for this stage.\n  +  PRE_SCALE_UP\n The green service revision has not started. The blue service revision is handling 100% of the production traffic. There is no test traffic.\n You can use a lifecycle hook for this stage.\n  +  POST_SCALE_UP\n The green service revision has started. The blue service revision is handling 100% of the production traffic. There is no test traffic.\n You can use a lifecycle hook for this stage.\n  +  TEST_TRAFFIC_SHIFT\n The blue and green service revisions are running. The blue service revision handles 100% of the production traffic. The green service revision is migrating from 0% to 100% of test traffic.\n You can use a lifecycle hook for this stage.\n  +  POST_TEST_TRAFFIC_SHIFT\n The test traffic shift is complete. The green service revision handles 100% of the test traffic.\n You can use a lifecycle hook for this stage.\n  +  PRE_PRODUCTION_TRAFFIC_SHIFT\n Occurs before production traffic shift. For linear and canary deployments, this stage is invoked before every traffic shift step.\n You can use a lifecycle hook for this stage.\n  +  PRODUCTION_TRAFFIC_SHIFT\n Production traffic is shifting to the green service revision. The green service revision is migrating from 0% to 100% of production traffic. For linear and canary deployments, this stage is invoked at every traffic shift step.\n You can use a lifecycle hook for this stage.\n  +  POST_PRODUCTION_TRAFFIC_SHIFT\n The production traffic shift is complete.\n You can use a lifecycle hook for this stage.\n  \n  ``PAUSE`` hooks cannot be configured at ``TEST_TRAFFIC_SHIFT`` or ``PRODUCTION_TRAFFIC_SHIFT`` stages. These stages are only valid for ``AWS_LAMBDA`` hooks.\n  You must provide this parameter when configuring a deployment lifecycle hook.",
           "type" : "array",
           "items" : {
             "type" : "string",
-            "enum" : [ "RECONCILE_SERVICE", "PRE_SCALE_UP", "POST_SCALE_UP", "TEST_TRAFFIC_SHIFT", "POST_TEST_TRAFFIC_SHIFT", "PRODUCTION_TRAFFIC_SHIFT", "POST_PRODUCTION_TRAFFIC_SHIFT" ]
+            "enum" : [ "RECONCILE_SERVICE", "PRE_SCALE_UP", "POST_SCALE_UP", "TEST_TRAFFIC_SHIFT", "POST_TEST_TRAFFIC_SHIFT", "PRE_PRODUCTION_TRAFFIC_SHIFT", "PRODUCTION_TRAFFIC_SHIFT", "POST_PRODUCTION_TRAFFIC_SHIFT" ]
           }
         },
+        "TargetType" : {
+          "description" : "The type of action the lifecycle hook performs. Valid values are:\n  +  ``AWS_LAMBDA`` - Invokes a Lambda function at the specified lifecycle stage. This is the default value.\n  +  ``PAUSE`` - Pauses the deployment at the specified lifecycle stage until you call ``ContinueServiceDeployment`` to continue or roll back.\n  \n This field is optional. If not specified, the default value is ``AWS_LAMBDA``.",
+          "type" : "string",
+          "enum" : [ "AWS_LAMBDA", "PAUSE" ]
+        },
         "HookTargetArn" : {
-          "description" : "The Amazon Resource Name (ARN) of the hook target. Currently, only Lambda function ARNs are supported.\n You must provide this parameter when configuring a deployment lifecycle hook.",
+          "description" : "The Amazon Resource Name (ARN) of the hook target. For ``AWS_LAMBDA`` hooks, this is the Lambda function ARN. This field is not applicable for ``PAUSE`` hooks.\n You must provide this parameter when configuring an ``AWS_LAMBDA`` lifecycle hook.",
           "type" : "string"
         },
         "HookDetails" : {
@@ -507,7 +650,7 @@
           "type" : "string"
         }
       },
-      "required" : [ "HookTargetArn", "RoleArn", "LifecycleStages" ]
+      "required" : [ "LifecycleStages" ]
     },
     "DeploymentController" : {
       "description" : "The deployment controller to use for the service.",
@@ -520,6 +663,52 @@
           "enum" : [ "CODE_DEPLOY", "ECS", "EXTERNAL" ]
         }
       }
+    },
+    "GatewayConnectorHealthCheckMatcher" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "GrpcCode" : {
+          "type" : "string"
+        },
+        "HttpCode" : {
+          "type" : "string"
+        }
+      }
+    },
+    "ServiceConnectContainerConfiguration" : {
+      "description" : "",
+      "maxProperties" : 1,
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "LogLevel" : {
+          "type" : "string",
+          "enum" : [ "debug", "info" ]
+        }
+      },
+      "minProperties" : 1
+    },
+    "GatewayConnector" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Filters" : {
+          "$ref" : "#/definitions/GatewayConnectorFilters"
+        },
+        "DeregistrationDelay" : {
+          "$ref" : "#/definitions/GatewayConnectorDeregistrationDelay"
+        },
+        "HealthCheck" : {
+          "$ref" : "#/definitions/GatewayConnectorHealthCheck"
+        },
+        "PortName" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "PortName" ]
     },
     "Secret" : {
       "description" : "An object representing the secret to expose to your container. Secrets can be exposed to a container in the following ways:\n  +  To inject sensitive data into your containers as environment variables, use the ``secrets`` container definition parameter.\n  +  To reference sensitive information in the log configuration of a container, use the ``secretOptions`` container definition parameter.\n  \n For more information, see [Specifying sensitive data](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/specifying-sensitive-data.html) in the *Amazon Elastic Container Service Developer Guide*.",
@@ -637,6 +826,23 @@
         }
       }
     },
+    "ThresholdConfiguration" : {
+      "description" : "Defines the failure threshold that the deployment circuit breaker uses to monitor a deployment. The ``type`` and ``value`` together determine the number of task failures that are tolerated before the circuit breaker triggers.\n By default, the threshold configuration uses a ``type`` of ``BOUNDED_PERCENT`` with a ``value`` of ``50``.",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "Type" : {
+          "description" : "Determines how Amazon ECS uses ``value`` to calculate the failure threshold. For the percentage types (``BOUNDED_PERCENT`` and ``UNBOUNDED_PERCENT``), Amazon ECS multiplies ``value`` by the latest service desired count. For ``COUNT``, Amazon ECS uses ``value`` directly as the threshold. The default is ``BOUNDED_PERCENT``.",
+          "type" : "string",
+          "enum" : [ "COUNT", "BOUNDED_PERCENT", "UNBOUNDED_PERCENT" ]
+        },
+        "Value" : {
+          "description" : "Specifies the integer that Amazon ECS uses to calculate the failure threshold. When ``type`` is ``COUNT``, this value is the failure threshold itself. When ``type`` is a percentage type, Amazon ECS multiplies this value by the latest service desired count to produce the failure threshold. The default is ``50``.",
+          "type" : "integer"
+        }
+      },
+      "required" : [ "Type", "Value" ]
+    },
     "ServiceRegistry" : {
       "description" : "The details for the service registry.\n Each service may be associated with one service registry. Multiple service registries for each service are not supported.\n When you add, update, or remove the service registries configuration, Amazon ECS starts a new deployment. New tasks are registered and deregistered to the updated service registry configuration.",
       "additionalProperties" : false,
@@ -675,6 +881,38 @@
         }
       }
     },
+    "GatewayConnectorHealthCheck" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "HealthCheckIntervalSeconds" : {
+          "type" : "integer"
+        },
+        "Matcher" : {
+          "$ref" : "#/definitions/GatewayConnectorHealthCheckMatcher"
+        },
+        "HealthyThresholdCount" : {
+          "type" : "integer"
+        },
+        "HealthCheckPath" : {
+          "type" : "string"
+        },
+        "HealthCheckProtocol" : {
+          "type" : "string",
+          "enum" : [ "HTTP", "HTTPS" ]
+        },
+        "HealthCheckPort" : {
+          "type" : "integer"
+        },
+        "UnhealthyThresholdCount" : {
+          "type" : "integer"
+        },
+        "HealthCheckTimeoutSeconds" : {
+          "type" : "integer"
+        }
+      }
+    },
     "DeploymentConfiguration" : {
       "description" : "Optional deployment parameters that control how many tasks run during a deployment and the ordering of stopping and starting tasks.",
       "additionalProperties" : false,
@@ -691,11 +929,15 @@
           "minimum" : 0
         },
         "LifecycleHooks" : {
-          "description" : "An array of deployment lifecycle hook objects to run custom logic at specific stages of the deployment lifecycle.",
+          "description" : "An array of deployment lifecycle hook objects to run custom logic or pause the deployment at specific stages of the deployment lifecycle.",
           "type" : "array",
           "items" : {
             "$ref" : "#/definitions/DeploymentLifecycleHook"
           }
+        },
+        "EarlySuccessCriteria" : {
+          "description" : "The early success criteria configuration for a rolling deployment. With early success criteria, you can configure an Amazon ECS deployment to complete faster. Amazon ECS declares a deployment successful once a target percentage of tasks are healthy, instead of waiting for the service to fully stabilize.",
+          "$ref" : "#/definitions/DeploymentEarlySuccessCriteria"
         },
         "Alarms" : {
           "description" : "Information about the CloudWatch alarms.",
@@ -758,6 +1000,21 @@
         }
       },
       "required" : [ "PortName" ]
+    },
+    "GatewayConnectorFilters" : {
+      "description" : "",
+      "additionalProperties" : false,
+      "type" : "object",
+      "properties" : {
+        "AccessTypes" : {
+          "insertionOrder" : false,
+          "type" : "array",
+          "items" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "PRIVATE" ]
+          }
+        }
+      }
     }
   },
   "properties" : {
@@ -777,6 +1034,7 @@
     },
     "PlacementStrategies" : {
       "description" : "The placement strategy objects to use for tasks in your service. You can specify a maximum of 5 strategy rules for each service.\n  To remove this property from your service resource, specify an empty ``PlacementStrategy`` array.",
+      "insertionOrder" : true,
       "type" : "array",
       "items" : {
         "$ref" : "#/definitions/PlacementStrategy"
@@ -833,6 +1091,10 @@
       "items" : {
         "$ref" : "#/definitions/Tag"
       }
+    },
+    "Monitoring" : {
+      "description" : "The optional monitoring configuration for the service, which defines the resolution for the service-level ``CPUUtilization`` and ``MemoryUtilization`` Amazon CloudWatch metrics. When not specified, Amazon ECS uses the default resolution of ``60`` seconds.",
+      "$ref" : "#/definitions/MonitoringConfiguration"
     },
     "ForceNewDeployment" : {
       "description" : "Determines whether to force a new deployment of the service. By default, deployments aren't forced. You can use this option to start a new deployment with no service definition changes. For example, you can update a service's tasks to use a newer Docker image with the same image/tag combination (``my_image:latest``) or to roll Fargate tasks onto a newer platform version.",
@@ -902,6 +1164,13 @@
     "DeploymentConfiguration" : {
       "description" : "Optional deployment parameters that control how many tasks run during the deployment and the ordering of stopping and starting tasks.",
       "$ref" : "#/definitions/DeploymentConfiguration"
+    },
+    "GatewayConnectors" : {
+      "description" : "",
+      "type" : "array",
+      "items" : {
+        "$ref" : "#/definitions/GatewayConnector"
+      }
     }
   }
 }
