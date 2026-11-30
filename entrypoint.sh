@@ -8,10 +8,8 @@ then
   exit $?
 fi
 
-flags=""
-
 echo "running command:"
-echo sato parse -f "$INPUT_FILE" "$flags"
+echo sato parse -f "$INPUT_FILE"
 
-/usr/bin/sato parse -f "$INPUT_FILE" "$flags"
-export sato_EXIT_CODE=$?
+/usr/bin/sato parse -f "$INPUT_FILE"
+exit $?
