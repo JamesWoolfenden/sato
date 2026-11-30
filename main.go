@@ -55,7 +55,9 @@ func main() {
 
 					err := cf.Parse(file, destination, opts...)
 					if err != nil {
-						log.Info().Msgf("%v", err.Error())
+						log.Error().Msgf("%v", err.Error())
+
+						return err
 					}
 
 					return nil
@@ -101,7 +103,9 @@ func main() {
 
 					err := arm.Parse(file, destination, opts...)
 					if err != nil {
-						log.Info().Msgf("%v", err.Error())
+						log.Error().Msgf("%v", err.Error())
+
+						return err
 					}
 
 					return nil
