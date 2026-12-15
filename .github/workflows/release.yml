@@ -6,6 +6,10 @@ on:
       - v*
 permissions:
   contents: read
+# Release jobs must never restore from (or save to) the Actions cache: an entry written
+# by a lower-trust run could end up in shipped artifacts.
+cache-mode: none
+
 jobs:
   goreleaser:
     timeout-minutes: 60
@@ -35,7 +39,7 @@ jobs:
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: "~> v2"
+          version: v2.20.6
           args: release --clean
         env:
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
